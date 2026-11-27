@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>平安夜攤位計劃</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* Layout: a plan sheet for the team — flow strip up top, one block per station, then logistics */
+:root{
+  --bg:#fffdf8; --paper:#ffffff; --ink:#1f1a17; --muted:#6b5f58; --line:#efd9cf; --tint:#fbefe8;
+  --red:#c8202f; --redd:#9e1522; --green:#1d7a46; --gold:#f4b400; --sugbg:#fff6d6; --sugline:#f0c23b; --numc:#1d7a46;
+  --font:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.7}
+.in{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hero{background:radial-gradient(circle at 12% 30%,rgba(255,255,255,.18) 0 2px,transparent 3px) 0 0/46px 46px,radial-gradient(circle at 60% 70%,rgba(255,255,255,.12) 0 1.5px,transparent 2.5px) 0 0/34px 34px,linear-gradient(160deg,var(--red),var(--redd));color:#fff;border-bottom:8px solid var(--green);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 48px);padding-bottom:40px}
+.hero .eyebrow{font-size:14px;letter-spacing:.1em;color:#ffe3e0;margin:0 0 8px}
+.hero h1{font-size:clamp(34px,6vw,60px);font-weight:900;line-height:1.15;margin:0 0 10px;text-wrap:balance}
+.hero h1 .st{color:var(--gold)}
+.hero p.lead{margin:0;color:#fff1ee;max-width:36em;font-size:17px}
+.pill{display:inline-block;font-size:13px;border:1px solid rgba(255,255,255,.6);border-radius:99px;padding:1px 10px;margin-left:6px;vertical-align:middle;color:#fff}
+.flow{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.flow li{display:flex;gap:12px;align-items:center;background:#fff;color:var(--ink);border:2px solid var(--gold);box-shadow:0 3px 0 var(--redd);border-radius:12px;padding:12px 14px;position:relative;min-width:0}
+.flow li+li::before{content:"→";position:absolute;left:-13px;top:50%;transform:translateY(-50%);color:var(--gold);font-weight:900}
+.flow .n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;font-weight:900;display:grid;place-items:center}
+.flow b{display:block;line-height:1.3}
+.flow small{color:var(--muted);font-size:13px}
+.overview{margin:22px 0 0;background:#fff;border:3px solid var(--gold);border-radius:14px;overflow:hidden;box-shadow:0 4px 0 var(--redd)}
+.overview img{display:block;width:100%;height:auto;max-width:100%}
+main{padding-block:20px 48px}
+h2{font-size:24px;font-weight:900;color:var(--red);margin:44px 0 16px;text-wrap:balance}
+.note{font-size:14px;color:var(--muted);margin:-8px 0 16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;background:var(--gold);color:#3a2a00;border-radius:4px;padding:0 7px;margin-right:6px;vertical-align:2px;letter-spacing:.05em}
+.stations{display:grid;gap:16px}
+.station{background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--red);border-radius:14px;padding:22px;min-width:0}
+.shead{display:flex;gap:16px;align-items:center;margin-bottom:14px}
+.big{font-size:48px;font-weight:900;line-height:1;color:var(--numc);min-width:36px}
+.shead h3{margin:0;font-size:21px;font-weight:900;line-height:1.3}
+.shead p{margin:0;color:var(--muted);font-size:15px}
+.sbody{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
+h4{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--muted)}
+ul{margin:0;padding-left:1.2em}
+li{margin:2px 0}
+.sug{background:var(--sugbg);border-left:4px solid var(--sugline);border-radius:8px;padding:12px 16px;min-width:0}
+.sug h4{color:var(--ink)}
+.tablewrap{overflow-x:auto;background:var(--paper);border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+thead th{font-size:14px;color:var(--muted);font-weight:700;background:var(--tint)}
+tbody tr:last-child>*{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.mat{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.mat h4{color:var(--ink);font-size:16px}
+.mat ul{list-style:none;padding:0}
+.mat li::before{content:"";display:inline-block;width:13px;height:13px;border:2px solid var(--muted);border-radius:3px;margin-right:9px;vertical-align:-1px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 22px;min-width:0}
+.box h2{margin:0 0 12px}
+.todo li::marker{content:"○  ";color:var(--muted)}
+.names{list-style:none;padding:0;display:grid;gap:10px}
+.names li{display:flex;flex-direction:column;border-bottom:1px dashed var(--line);padding-bottom:8px}
+.names li:last-child{border-bottom:0}
+.names b{font-size:18px}
+.names span{color:var(--muted);font-size:14px}
+footer{color:var(--muted);font-size:14px;padding-block:0 40px}
+@media (max-width:860px){ .flow{grid-template-columns:repeat(2,minmax(0,1fr))} .flow li:nth-child(3)::before{display:none} .sbody,.two{grid-template-columns:1fr} }
+@media (max-width:520px){ .flow{grid-template-columns:1fr} .flow li+li::before{content:"↓";left:28px;top:-15px;transform:none;display:block!important} .station{padding:18px} }
+</style>
+</head>
+<body>
+
+<section class="hero"><div class="in">
+  <p class="eyebrow">平安夜 24/12 · 活水公園・飛機庫</p>
+  <h1>平安夜攤位計劃 <span class="st">★</span></h1>
+  <p class="lead">Booth 名<span class="pill">待定</span>　四個站一路行：扭一份祝福、同弟兄姊妹傾計、寫留言板，最後影一張「人生四格」。</p>
+  <ol class="flow"><li><span class="n">1</span><span><b>扭蛋</b><small>每人扭一次，獲取祝福一個</small></span></li><li><span class="n">2</span><span><b>弟兄姊妹傾計</b><small>分享「尋星」的意義</small></span></li><li><span class="n">3</span><span><b>寫留言板</b><small>寫低近況，等弟兄姊妹回覆</small></span></li><li><span class="n">4</span><span><b>即影即有「人生四格」</b><small>影相留念，連畫作 postcard</small></span></li></ol>
+  <figure class="overview"><img src="flow-illustration.jpg" width="1376" height="768" alt="活動流程總覽插圖：扭蛋、傾計分享、寫留言板、即影即有四個站，每站附建議，核心建議係由組員一路陪住行去下一站"></figure>
+</div></section>
+<main class="in">
+  <h2>各站詳情</h2>
+  <p class="note">「安排」係已定內容；黃色<span class="tag">建議</span>係補充諗法，可以刪改。</p>
+  <div class="stations"><article class="station" id="s1">
+  <div class="shead"><span class="big">1</span><div><h3>扭蛋</h3><p>每人扭一次，獲取祝福一個</p></div></div>
+  <div class="sbody"><div><h4>安排</h4><ul><li><b>活動前：</b>預先邀請教會各區弟兄姊妹寫低今年感恩，及／或想祝福街坊的說話</li><li><b>活動前：</b>負責組員先進行 screening，然後將祝福紙放入扭蛋</li><li><b>活動當日：</b>街坊可進行一次扭蛋，獲取祝福一個</li></ul></div><aside class="sug"><h4><span class="tag">建議</span>可以考慮</h4><ul><li>定好祝福紙統一尺寸同格式（例如名片大細、摺得入扭蛋殼），方便各區收集</li><li>設收稿截止日（例如 13/12），留一星期 screening 同入蛋；如有需要可以上台推動</li><li>Screening 準則：街坊睇得明、少用教會術語、內容正面溫暖</li><li>準備數量：預計人流 × 1.2，留少少後備</li></ul></aside></div>
+</article><article class="station" id="s2">
+  <div class="shead"><span class="big">2</span><div><h3>弟兄姊妹傾計</h3><p>分享「尋星」的意義</p></div></div>
+  <div class="sbody"><div><h4>安排</h4><ul><li>街坊完成扭蛋後，由負責組員接觸，分享「尋星」的意義</li></ul></div><aside class="sug"><h4><span class="tag">建議</span>可以考慮</h4><ul><li>預先準備 1–2 分鐘的「尋星」分享重點，等組員講法一致（例如東方博士跟住星搵到耶穌；今年你又喺度尋找緊乜嘢？）</li><li>可以由街坊扭到的祝福內容自然開話題</li><li>預備教會聖誕崇拜時間單張，有興趣的街坊可以帶走</li></ul></aside></div>
+</article><article class="station" id="s3">
+  <div class="shead"><span class="big">3</span><div><h3>寫留言板</h3><p>寫低近況，等弟兄姊妹回覆</p></div></div>
+  <div class="sbody"><div><h4>安排</h4><ul><li>邀請街坊於留言紙上寫下最近面對的問題／想分享的事情</li><li>將留言紙貼於留言板上</li><li>邀請各教會弟兄姊妹按感動於街坊的留言紙上回覆</li><li>已完成的留言紙會即時 upload 上網，大家可 scan QR code 查看</li></ul></div><aside class="sug"><h4><span class="tag">建議</span>可以考慮</h4><ul><li>留言紙上留一格「回覆位」，方便弟兄姊妹直接寫</li><li>上網前確認冇寫到全名、電話等個人資料；留言紙上註明「留言或會上載網上分享」</li><li>QR code 印大啲貼喺留言板旁，亦可以印喺 postcard 背面</li></ul></aside></div>
+</article><article class="station" id="s4">
+  <div class="shead"><span class="big">4</span><div><h3>即影即有「人生四格」</h3><p>影相留念，連畫作 postcard</p></div></div>
+  <div class="sbody"><div><h4>安排</h4><ul><li>街坊完成留言後，可邀請參與「人生四格」即場影相留念</li><li>每張 4R 除有人生四格外，會附有一張參展畫作的 postcard</li></ul></div><aside class="sug"><h4><span class="tag">建議</span>可以考慮</h4><ul><li>預備簡單佈景同道具（聖誕帽、星星牌等），配合「尋星」主題</li><li>平安夜晚上光線暗，要準備補光燈</li><li>試好打印速度，估計每組需時，避免排長龍</li></ul></aside></div>
+</article></div>
+
+</main>
+<footer class="in">平安夜攤位計劃 · 更新於 27/11</footer>
+
+</body>
+</html>
