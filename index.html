@@ -68,6 +68,21 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .names li:last-child{border-bottom:0}
 .names b{font-size:18px}
 .names span{color:var(--muted);font-size:14px}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.thumb{all:unset;box-sizing:border-box;cursor:zoom-in;display:flex;flex-direction:column;gap:10px;background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--green);border-radius:14px;padding:14px;min-width:0}
+.thumb:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.thumb .frame{aspect-ratio:4/3;max-width:100%;background:var(--tint);border-radius:8px;position:relative;overflow:hidden}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:transform .2s}
+.thumb:hover img{transform:scale(1.03)}
+.thumb b{font-size:17px;font-weight:900}
+.thumb span{color:var(--muted);font-size:14px}
+.lb{position:fixed;inset:0;z-index:50;background:rgba(20,10,10,.88);display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 56px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 24px) max(16px,env(safe-area-inset-left,0px))}
+.lb[hidden]{display:none}
+.lb img{max-width:100%;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);object-fit:contain;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.lb button{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 16px);width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#1f1a17;font-size:24px;font-weight:700;cursor:pointer}
+.lb button:focus-visible{outline:3px solid var(--gold)}
+@media (max-width:620px){ .gallery{grid-template-columns:1fr} }
+@media (prefers-reduced-motion:reduce){ .thumb img{transition:none} }
 footer{color:var(--muted);font-size:14px;padding-block:0 40px}
 @media (max-width:860px){ .flow{grid-template-columns:repeat(2,minmax(0,1fr))} .flow li:nth-child(3)::before{display:none} .sbody,.two{grid-template-columns:1fr} }
 @media (max-width:520px){ .flow{grid-template-columns:1fr} .flow li+li::before{content:"↓";left:28px;top:-15px;transform:none;display:block!important} .station{padding:18px} }
@@ -99,7 +114,28 @@ footer{color:var(--muted);font-size:14px;padding-block:0 40px}
   <div class="sbody"><div><h4>安排</h4><ul><li>街坊完成留言後，可邀請參與「人生四格」即場影相留念</li></ul></div><aside class="sug"><h4><span class="tag">建議</span>可以考慮</h4><ul><li>預備簡單佈景同道具（聖誕帽、星星牌等），配合「尋星」主題</li><li>平安夜晚上光線暗，要準備補光燈</li><li>試好打印速度，估計每組需時，避免排長龍</li></ul></aside></div>
 </article></div>
 
+  <h2>海報同相片樣本</h2>
+  <p class="note">撳圖可以放大睇。</p>
+  <div class="gallery">
+    <button class="thumb" type="button" data-full="gacha-poster.jpg" data-alt="街坊祝福扭蛋機海報">
+      <span class="frame"><img src="gacha-poster.jpg" alt="街坊祝福扭蛋機海報" loading="lazy"></span>
+      <b>街坊祝福扭蛋機海報</b><span>扭蛋站用</span>
+    </button>
+    <button class="thumb" type="button" data-full="photo-sample.jpg" data-alt="人生四格相片樣本">
+      <span class="frame"><img src="photo-sample.jpg" alt="人生四格相片樣本" loading="lazy"></span>
+      <b>「人生四格」相片樣本</b><span>即影即有 4R 版面</span>
+    </button>
+  </div>
 </main>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="放大圖片"><button type="button" id="lbClose" aria-label="關閉">×</button><img id="lbImg" alt=""></div>
+<script>
+(function(){var lb=document.getElementById("lb"),im=document.getElementById("lbImg"),cl=document.getElementById("lbClose"),last=null;
+function open(b){last=b;im.src=b.dataset.full;im.alt=b.dataset.alt;lb.hidden=false;document.body.style.overflow="hidden";cl.focus();}
+function close(){lb.hidden=true;im.removeAttribute("src");document.body.style.overflow="";if(last)last.focus();}
+document.querySelectorAll(".thumb").forEach(function(b){b.addEventListener("click",function(){open(b)});});
+cl.addEventListener("click",close);lb.addEventListener("click",function(e){if(e.target===lb)close();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!lb.hidden)close();});})();
+</script>
 <footer class="in">平安夜攤位計劃 · 更新於 27/11</footer>
 
 </body>
