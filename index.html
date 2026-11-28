@@ -68,7 +68,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .names li:last-child{border-bottom:0}
 .names b{font-size:18px}
 .names span{color:var(--muted);font-size:14px}
-.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .thumb{all:unset;box-sizing:border-box;cursor:zoom-in;display:flex;flex-direction:column;gap:10px;background:var(--paper);border:1px solid var(--line);border-top:5px solid var(--green);border-radius:14px;padding:14px;min-width:0}
 .thumb:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .thumb .frame{aspect-ratio:4/3;max-width:100%;background:var(--tint);border-radius:8px;position:relative;overflow:hidden}
@@ -81,6 +81,7 @@ td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
 .lb img{max-width:100%;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);object-fit:contain;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .lb button{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 16px);width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#1f1a17;font-size:24px;font-weight:700;cursor:pointer}
 .lb button:focus-visible{outline:3px solid var(--gold)}
+@media (max-width:860px){ .gallery{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (max-width:620px){ .gallery{grid-template-columns:1fr} }
 @media (prefers-reduced-motion:reduce){ .thumb img{transition:none} }
 footer{color:var(--muted);font-size:14px;padding-block:0 40px}
@@ -124,6 +125,10 @@ footer{color:var(--muted);font-size:14px;padding-block:0 40px}
     <button class="thumb" type="button" data-full="photo-sample.jpg" data-alt="人生四格相片樣本">
       <span class="frame"><img src="photo-sample.jpg" alt="人生四格相片樣本" loading="lazy"></span>
       <b>「人生四格」相片樣本</b><span>即影即有 4R 版面</span>
+    </button>
+    <button class="thumb" type="button" data-full="boarding-pass-ref.jpg" data-alt="人生四格 boarding pass 版面參考">
+      <span class="frame"><img src="boarding-pass-ref.jpg" alt="人生四格 boarding pass 版面參考" loading="lazy"></span>
+      <b>Boarding pass 版面參考</b><span>人生四格另一款排版諗法</span>
     </button>
   </div>
 </main>
