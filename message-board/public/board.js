@@ -140,12 +140,10 @@ function layout() {
   const headB = $('#head').getBoundingClientRect().bottom;
   const footH = H - $('#foot').getBoundingClientRect().top + 8;
   const avail = H - headB - footH;
-  const top = headB + Math.max(H * 0.03, (avail - ch) * 0.35);
-  const planetTop = Math.min(top + ch * 0.92, H - footH - 4);
-  const cy = top + R, rp = cy - planetTop;
+  const top = headB + Math.max(H * 0.03, (avail - ch) * 0.45);
+  const cy = top + R;
   const amax = Math.asin(Math.min(1, (W / 2 + cw) / R));
-  g = { W, H, cw, ch, R, unit, step, top, planetTop, cy, K: Math.ceil(amax / step) + 1 };
-  Object.assign($('#planet').style, { left: `${W / 2 - rp}px`, top: `${planetTop}px`, width: `${rp * 2}px`, height: `${rp * 2}px` });
+  g = { W, H, cw, ch, R, unit, step, top, cy, K: Math.ceil(amax / step) + 1 };
   for (const el of slots.values()) sizeCard(el);
 }
 
@@ -254,7 +252,7 @@ const dragEnd = (e) => {
   const d = drag; drag = null;
   if (!d.moved && performance.now() - d.t0 < 500) {
     w.vel = 0;
-    if (d.card && e.clientY < g.planetTop) return openCard(+d.card.dataset.i);
+    if (d.card) return openCard(+d.card.dataset.i);
     return animateTo(Math.round(w.pos));
   }
   if (performance.now() - d.hist.at(-1)[0] > 120) w.vel = 0;

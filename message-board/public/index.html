@@ -40,9 +40,6 @@
     box-shadow: 0 10px 26px rgba(0, 0, 0, .45); will-change: transform; line-height: 0; }
   .wc img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
   .wc.gone { visibility: hidden; }
-  #planet { position: fixed; z-index: 3; border-radius: 50%; pointer-events: none;
-    background: radial-gradient(closest-side, #22305a 0%, #1d2849 82%, #273566 97%, rgba(110, 130, 200, .35) 99.6%, transparent 100%);
-    box-shadow: 0 -12px 50px rgba(120, 140, 220, .12); }
   .empty { position: fixed; z-index: 3; left: 0; right: 0; text-align: center; color: #e8e4da; font-size: 17px; line-height: 1.7; padding: 0 24px; }
   .empty b { display: block; font-size: 24px; color: var(--gold2); }
 
@@ -96,7 +93,6 @@
 <body>
 <canvas id="sky"></canvas>
 <div id="stage" aria-label="留言轉盤，左右掃睇更多"></div>
-<div id="planet"></div>
 <div class="empty" id="empty" hidden></div>
 <header id="head">
   <div class="tag">✦ 尋星之旅 ✦</div>
