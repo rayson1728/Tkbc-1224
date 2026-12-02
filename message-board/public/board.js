@@ -1,8 +1,8 @@
-import { toast, pinStore, checkPin, eventName } from './common.js';
+import { toast, pinStore, checkPin } from './common.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
-const state = { events: [], now: Date.now(), tab: null, notes: [], cursor: null, loading: false, done: false, testPin: '' };
+const state = { events: [], now: Date.now(), tab: null, notes: [], done: false, testPin: '' };
 
 // ---------- my booth photos (?p=code) ----------
 const MINE_KEY = 'board.myPhotos';
@@ -52,68 +52,49 @@ function renderTabs() {
 }
 
 function selectTab(id) {
+  if (open) closeOpen(true);
   state.tab = id;
   for (const b of $('#tabs').children) b.setAttribute('aria-selected', String(b.dataset.id === id));
   $('#testbar').hidden = id !== 'test';
-  state.notes = []; state.cursor = null; state.done = false;
-  $('#board').innerHTML = '';
-  loadMore();
+  state.notes = []; state.done = false;
+  w.pos = 0; w.vel = 0; w.target = null; stopAnim();
+  for (const el of slots.values()) el.remove();
+  slots.clear();
+  $('#empty').hidden = true;
+  layout();
+  loadAll(id);
 }
 
-// ---------- board ----------
-async function loadMore() {
-  if (!state.tab || state.loading || state.done) return;
-  state.loading = true;
-  const tab = state.tab;
+// ---------- data: load every page so the wheel can loop ----------
+async function loadAll(tab) {
+  let cursor = null;
   try {
-    const q = new URLSearchParams({ event: tab });
-    if (state.cursor) q.set('cursor', state.cursor);
-    const res = await fetch('/api/notes?' + q, { headers: state.testPin ? { 'x-staff-pin': state.testPin } : {} });
-    if (!res.ok) throw new Error(res.status);
-    const data = await res.json();
-    if (tab !== state.tab) return void setTimeout(loadMore);
-    const start = state.notes.length;
-    state.notes.push(...data.notes);
-    state.cursor = data.cursor;
-    state.done = !data.cursor;
-    appendNotes(data.notes, start);
-    if (!state.notes.length) showEmpty();
+    do {
+      const q = new URLSearchParams({ event: tab });
+      if (cursor) q.set('cursor', cursor);
+      const res = await fetch('/api/notes?' + q, { headers: state.testPin ? { 'x-staff-pin': state.testPin } : {} });
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      if (tab !== state.tab) return;
+      state.notes.push(...data.notes);
+      cursor = data.cursor;
+      state.done = !cursor;
+      render();
+    } while (cursor);
   } catch {
-    toast('載入唔到，請檢查網絡');
-  } finally {
-    state.loading = false;
+    if (tab === state.tab) toast('載入唔到，請檢查網絡');
   }
-  if (tab !== state.tab) return loadMore();
-  // keep filling if the sentinel is still on screen
-  if (!state.done && $('#more').getBoundingClientRect().top < innerHeight + 400) loadMore();
-}
-
-function hash(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967295; }
-
-function appendNotes(notes, start) {
-  const frag = document.createDocumentFragment();
-  notes.forEach((n, k) => {
-    const r1 = hash(n.id), r2 = hash(n.id + 'y');
-    const el = document.createElement('button');
-    el.className = 'note';
-    el.type = 'button';
-    el.style.transform = `rotate(${(r1 * 9 - 4.5).toFixed(1)}deg) translateY(${Math.round(r2 * 16 - 4)}px)`;
-    el.setAttribute('aria-label', '睇大留言');
-    const ratio = n.w && n.h ? `aspect-ratio:${n.w}/${n.h};` : '';
-    el.innerHTML = `<img src="${n.thumb || n.url}" alt="留言紙" loading="lazy" style="${ratio}">`;
-    el.onclick = () => openLb(start + k);
-    frag.append(el);
-  });
-  $('#board').append(frag);
+  if (tab === state.tab) { state.done = true; render(); if (!state.notes.length) showEmpty(); }
 }
 
 function showEmpty() {
   const ev = state.events.find((e) => e.id === state.tab);
   const future = ev && state.now < ev.start;
-  $('#board').innerHTML = `<div class="empty">${future ? `<b>${ev.label}見！ ✦</b>到時呢度會貼滿大家嘅留言` : state.tab === 'test' ? '冇測試資料' : '<b>仲未有留言</b>第一張就快貼上嚟'}</div>`;
+  const el = $('#empty');
+  el.innerHTML = future ? `<b>${ev.label}見！ ✦</b>到時呢度會貼滿大家嘅留言` : state.tab === 'test' ? '冇測試資料' : '<b>仲未有留言</b>第一張就快貼上嚟';
+  el.style.top = `${g.top + 30}px`;
+  el.hidden = false;
 }
-
-new IntersectionObserver((es) => { if (es[0].isIntersecting) loadMore(); }, { rootMargin: '600px' }).observe($('#more'));
 
 // ---------- test tools ----------
 $('#clearTest').onclick = async () => {
@@ -123,86 +104,375 @@ $('#clearTest').onclick = async () => {
   else toast('清唔到，再試一次');
 };
 
-// ---------- lightbox with pinch zoom + swipe ----------
-const lb = $('#lb'), img = $('#lbImg');
-let idx = 0, z = { s: 1, x: 0, y: 0 };
+// ---------- night sky ----------
+function drawSky() {
+  const c = $('#sky'), dpr = Math.min(2, devicePixelRatio || 1);
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+  const x = c.getContext('2d');
+  x.scale(dpr, dpr);
+  let s = 7;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const n = Math.round((innerWidth * innerHeight) / 3200);
+  for (let i = 0; i < n; i++) {
+    x.globalAlpha = 0.25 + rnd() * 0.6;
+    x.fillStyle = rnd() < 0.12 ? '#f3d98a' : '#ffffff';
+    x.beginPath(); x.arc(rnd() * innerWidth, rnd() * innerHeight * 0.85, 0.3 + rnd() * 1.1, 0, 7); x.fill();
+  }
+}
+
+// ---------- wheel ----------
+// Cards sit on a big circle whose centre is below the screen. Each card's top
+// edge touches the circle and the card is rotated to point at the centre.
+const stage = $('#stage');
+const slots = new Map(); // wheel slot (can be <0 or >=n when looping) -> element
+const w = { pos: 0, vel: 0, target: null, raf: 0, last: 0 };
+let g = {};
+const mod = (a, n) => ((a % n) + n) % n;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function layout() {
+  const W = innerWidth, H = innerHeight;
+  const cw = clamp(Math.min(W * 0.46, H * 0.3), 140, 290);
+  const ch = cw * 1.35;
+  const R = Math.max(cw * 3.4, W * 1.05);
+  const unit = cw * 1.08; // px of travel per card
+  const step = unit / R; // radians per card
+  const headB = $('#head').getBoundingClientRect().bottom;
+  const footH = H - $('#foot').getBoundingClientRect().top + 8;
+  const avail = H - headB - footH;
+  const top = headB + Math.max(H * 0.03, (avail - ch) * 0.35);
+  const planetTop = Math.min(top + ch * 0.92, H - footH - 4);
+  const cy = top + R, rp = cy - planetTop;
+  const amax = Math.asin(Math.min(1, (W / 2 + cw) / R));
+  g = { W, H, cw, ch, R, unit, step, top, planetTop, cy, K: Math.ceil(amax / step) + 1 };
+  Object.assign($('#planet').style, { left: `${W / 2 - rp}px`, top: `${planetTop}px`, width: `${rp * 2}px`, height: `${rp * 2}px` });
+  for (const el of slots.values()) sizeCard(el);
+}
+
+const looping = () => state.done && state.notes.length >= 2 * g.K + 2;
+
+function sizeCard(el) {
+  const n = state.notes[mod(+el.dataset.i, state.notes.length)];
+  const ratio = n?.w && n?.h ? n.h / n.w : 1.35;
+  const h = clamp(g.cw * ratio, g.cw * 0.6, g.ch * 1.25);
+  Object.assign(el.style, { width: `${g.cw}px`, height: `${h}px`, marginLeft: `${-g.cw / 2}px`, transformOrigin: `50% ${g.R}px` });
+}
+
+function render() {
+  const n = state.notes.length;
+  const loop = looping();
+  const seen = new Set();
+  if (n) {
+    for (let i = Math.ceil(w.pos - g.K); i <= Math.floor(w.pos + g.K); i++) {
+      if (!loop && (i < 0 || i >= n)) continue;
+      seen.add(i);
+      let el = slots.get(i);
+      if (!el) {
+        const note = state.notes[mod(i, n)];
+        el = document.createElement('div');
+        el.className = 'wc';
+        el.dataset.i = i;
+        el.innerHTML = `<img src="${note.thumb || note.url}" alt="留言紙" draggable="false">`;
+        sizeCard(el);
+        stage.append(el);
+        slots.set(i, el);
+      }
+      el.classList.toggle('gone', !!open && mod(i, n) === open.idx);
+      el.style.transform = `translateY(${g.top}px) rotate(${(i - w.pos) * g.step}rad)`;
+    }
+  }
+  for (const [i, el] of slots) if (!seen.has(i)) { el.remove(); slots.delete(i); }
+
+  const c = n ? mod(Math.round(w.pos), n) : 0;
+  $('#count').textContent = n ? `${c + 1} / ${n}` : '';
+  $('#dots').style.visibility = n > 1 ? '' : 'hidden';
+  const on = n > 1 ? Math.round((c / (n - 1)) * 4) : 2;
+  [...$('#dots').children].forEach((d, k) => d.classList.toggle('on', k === on));
+  $('#foot').style.visibility = n ? '' : 'hidden';
+  const fast = Math.abs(w.vel);
+  stage.style.filter = fast > 0.004 ? `blur(${Math.min(1.4, (fast - 0.004) * 90).toFixed(2)}px)` : '';
+}
+
+function bounds(p) {
+  if (looping()) return p;
+  const max = Math.max(0, state.notes.length - 1);
+  return clamp(p, 0, max);
+}
+function rubber(p) {
+  if (looping()) return p;
+  const max = Math.max(0, state.notes.length - 1);
+  if (p < 0) return p * 0.35;
+  if (p > max) return max + (p - max) * 0.35;
+  return p;
+}
+
+function stopAnim() { cancelAnimationFrame(w.raf); w.raf = 0; }
+function animateTo(t) {
+  w.target = bounds(t);
+  if (w.raf) return;
+  w.last = performance.now();
+  const tick = (now) => {
+    const dt = Math.min(32, now - w.last); w.last = now;
+    const om = 0.011; // critically damped spring
+    const acc = -om * om * (w.pos - w.target) - 2 * om * w.vel;
+    w.vel += acc * dt; w.pos += w.vel * dt;
+    if (Math.abs(w.pos - w.target) < 0.0005 && Math.abs(w.vel) < 0.00002) {
+      w.pos = w.target; w.vel = 0; w.raf = 0; render(); return;
+    }
+    render();
+    w.raf = requestAnimationFrame(tick);
+  };
+  w.raf = requestAnimationFrame(tick);
+}
+const nudge = (d) => animateTo(Math.round(w.target ?? w.pos) + d);
+
+// drag / fling / tap
+let drag = null;
+stage.addEventListener('pointerdown', (e) => {
+  if (open || !state.notes.length || drag) return;
+  stage.setPointerCapture(e.pointerId);
+  stopAnim();
+  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: w.pos, t0: performance.now(), moved: false, hist: [[performance.now(), w.pos]],
+    card: e.target.closest('.wc') };
+  w.vel = 0;
+});
+stage.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x0;
+  if (Math.abs(dx) + Math.abs(e.clientY - drag.y0) > 6) { drag.moved = true; stage.classList.add('drag'); }
+  w.pos = rubber(drag.p0 - dx / g.unit);
+  const now = performance.now();
+  drag.hist.push([now, w.pos]);
+  while (drag.hist.length > 2 && now - drag.hist[0][0] > 90) drag.hist.shift();
+  const [t0, p0] = drag.hist[0];
+  w.vel = now > t0 ? (w.pos - p0) / (now - t0) : 0;
+  render();
+});
+const dragEnd = (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  stage.classList.remove('drag');
+  const d = drag; drag = null;
+  if (!d.moved && performance.now() - d.t0 < 500) {
+    w.vel = 0;
+    if (d.card && e.clientY < g.planetTop) return openCard(+d.card.dataset.i);
+    return animateTo(Math.round(w.pos));
+  }
+  if (performance.now() - d.hist.at(-1)[0] > 120) w.vel = 0;
+  w.vel = clamp(w.vel, -0.03, 0.03);
+  animateTo(Math.round(w.pos + w.vel * 260));
+};
+stage.addEventListener('pointerup', dragEnd);
+stage.addEventListener('pointercancel', dragEnd);
+
+let wheelT = 0;
+stage.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (open || !state.notes.length) return;
+  stopAnim(); w.vel = 0;
+  const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  w.pos = rubber(w.pos + (d * (e.deltaMode === 1 ? 30 : 1)) / g.unit * 0.7);
+  render();
+  clearTimeout(wheelT);
+  wheelT = setTimeout(() => animateTo(Math.round(w.pos)), 140);
+}, { passive: false });
+$('#prev').onclick = () => nudge(-1);
+$('#next').onclick = () => nudge(1);
+addEventListener('keydown', (e) => {
+  if (!$('#pc').hidden) return;
+  if (open) {
+    if (e.key === 'Escape') closeOpen();
+    if (e.key === 'ArrowLeft') go(-1);
+    if (e.key === 'ArrowRight') go(1);
+    return;
+  }
+  if (e.key === 'ArrowLeft') nudge(-1);
+  if (e.key === 'ArrowRight') nudge(1);
+});
+addEventListener('resize', () => { drawSky(); layout(); render(); if (open) fitOpen(); });
+
+// ---------- open card: fly out, flip, blur the board ----------
+const veil = $('#veil'), fx = $('#fx'), fxImg = $('#fxImg');
+const lbEls = ['#lbClose', '#lbPrev', '#lbNext', '#lbHint'].map($);
+let open = null; // { slot, idx, FW, FH, anim }
+let z = { s: 1, x: 0, y: 0 };
+const P = 'perspective(1600px)';
+
+function fitSize(note) {
+  const ratio = note.w && note.h ? note.h / note.w : 1.35;
+  const maxW = innerWidth * 0.88, maxH = innerHeight * 0.76;
+  let FW = Math.min(maxW, 900), FH = FW * ratio;
+  if (FH > maxH) { FH = maxH; FW = FH / ratio; }
+  return [FW, FH];
+}
+function cardPose(slot) {
+  // where the wheel card for this slot sits right now, in viewport coords
+  const note = state.notes[mod(slot, state.notes.length)];
+  const ratio = note.w && note.h ? note.h / note.w : 1.35;
+  const h = clamp(g.cw * ratio, g.cw * 0.6, g.ch * 1.25);
+  const a = (slot - w.pos) * g.step;
+  const r = g.R - h / 2;
+  return { x: g.W / 2 + r * Math.sin(a) - innerWidth / 2, y: g.cy - r * Math.cos(a) - innerHeight / 2, a, s: g.cw / open.FW };
+}
+const tf = (x, y, a, ry, s) => `translate(-50%,-50%) ${P} translate(${x}px,${y}px) rotate(${a}rad) rotateY(${ry}deg) scale(${s})`;
 function applyZ(anim) {
-  img.style.transition = anim ? 'transform .2s' : 'none';
-  img.style.transform = `translate(-50%,-50%) translate(${z.x}px,${z.y}px) scale(${z.s})`;
+  fx.style.transition = anim ? 'transform .2s' : 'none';
+  fx.style.transform = tf(z.x, z.y, 0, 0, z.s);
 }
-function openLb(i) {
-  idx = i; z = { s: 1, x: 0, y: 0 };
-  img.src = state.notes[i].url;
+function setNote(idx) {
+  const note = state.notes[idx];
+  fx.querySelector('.front').style.backgroundImage = `url("${note.thumb || note.url}")`;
+  fxImg.src = note.url;
+  [open.FW, open.FH] = fitSize(note);
+  fitOpen();
+}
+function fitOpen() {
+  Object.assign(fx.style, { width: `${open.FW}px`, height: `${open.FH}px` });
+}
+function showChrome(on) {
+  for (const el of lbEls) { el.hidden = false; el.classList.toggle('on', on); }
+  if (!on) setTimeout(() => { if (!open) for (const el of lbEls) el.hidden = true; }, 300);
+  if (on) {
+    $('#lbPrev').hidden = !looping() && open.slot <= 0;
+    $('#lbNext').hidden = !looping() && open.slot >= state.notes.length - 1;
+  }
+}
+
+function openCard(slot) {
+  stopAnim(); w.vel = 0; w.target = null;
+  const idx = mod(slot, state.notes.length);
+  open = { slot, idx, FW: 0, FH: 0 };
+  z = { s: 1, x: 0, y: 0 };
+  $('#fxFlight').textContent = state.tab === 'test' ? 'TEST FLIGHT' : `FLIGHT ${state.tab}`;
+  fxImg.removeAttribute('src');
+  setNote(idx);
+  const p = cardPose(slot);
+  fx.hidden = false; veil.hidden = false;
+  render();
+  requestAnimationFrame(() => veil.classList.add('on'));
+  const mid = [p.x * 0.4, p.y * 0.4 - 30];
+  open.anim = fx.animate([
+    { transform: tf(p.x, p.y, p.a, 0, p.s) },
+    { transform: tf(mid[0], mid[1], p.a * 0.4, 180, (p.s + 1) / 2 * 0.9), offset: 0.5 },
+    { transform: tf(0, 0, 0, 360, 1) },
+  ], { duration: 720, easing: 'cubic-bezier(.3,.6,.25,1)' });
+  open.anim.onfinish = () => { if (open) { applyZ(); open.anim = null; } };
   applyZ();
-  lb.hidden = false;
-  document.body.style.overflow = 'hidden';
-  $('#lbPrev').hidden = i === 0;
-  $('#lbNext').hidden = i >= state.notes.length - 1 && state.done;
-  if (i >= state.notes.length - 3) loadMore();
+  showChrome(true);
 }
-function closeLb() { lb.hidden = true; document.body.style.overflow = ''; }
+
+function closeOpen(instant) {
+  if (!open) return;
+  const o = open;
+  o.anim?.cancel();
+  showChrome(false);
+  veil.classList.remove('on');
+  const finish = () => {
+    if (open !== o) return;
+    open = null; fx.hidden = true; veil.hidden = true; render();
+  };
+  if (instant) return finish();
+  const p = cardPose(o.slot);
+  const mid = [p.x * 0.4, p.y * 0.4 - 30];
+  const a = fx.animate([
+    { transform: tf(z.x, z.y, 0, 360, z.s) },
+    { transform: tf(mid[0], mid[1], p.a * 0.4, 180, (p.s + 1) / 2 * 0.9), offset: 0.5 },
+    { transform: tf(p.x, p.y, p.a, 0, p.s) },
+  ], { duration: 560, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'forwards' });
+  a.onfinish = () => { finish(); a.cancel(); };
+}
+
 function go(d) {
-  const j = idx + d;
-  if (j < 0 || j >= state.notes.length) { z.x = 0; applyZ(true); return; }
-  openLb(j);
+  if (!open || open.anim) return;
+  const n = state.notes.length;
+  const slot = open.slot + d;
+  if (!looping() && (slot < 0 || slot >= n)) { z.x = 0; return applyZ(true); }
+  const W = innerWidth;
+  const out = fx.animate([{ transform: tf(z.x, 0, 0, 0, 1) }, { transform: tf(-d * W, 0, 0, 0, 1) }], { duration: 170, easing: 'ease-in', fill: 'forwards' });
+  open.anim = out;
+  out.onfinish = () => {
+    if (!open) return;
+    open.slot = slot; open.idx = mod(slot, n);
+    w.pos = slot; render();
+    z = { s: 1, x: 0, y: 0 };
+    fxImg.removeAttribute('src');
+    setNote(open.idx);
+    applyZ();
+    out.cancel();
+    const inn = fx.animate([{ transform: tf(d * W, 0, 0, 0, 1) }, { transform: tf(0, 0, 0, 0, 1) }], { duration: 230, easing: 'ease-out' });
+    open.anim = inn;
+    inn.onfinish = () => { if (open) open.anim = null; };
+    showChrome(true);
+  };
 }
-$('#lbClose').onclick = closeLb;
+$('#lbClose').onclick = () => closeOpen();
 $('#lbPrev').onclick = () => go(-1);
 $('#lbNext').onclick = () => go(1);
-addEventListener('keydown', (e) => {
-  if (lb.hidden) return;
-  if (e.key === 'Escape') closeLb();
-  if (e.key === 'ArrowLeft') go(-1);
-  if (e.key === 'ArrowRight') go(1);
-});
-lb.addEventListener('wheel', (e) => { e.preventDefault(); z.s = Math.min(5, Math.max(1, z.s * (e.deltaY < 0 ? 1.15 : 0.87))); if (z.s === 1) z.x = z.y = 0; applyZ(); }, { passive: false });
 
+veil.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (!open || open.anim) return;
+  z.s = clamp(z.s * (e.deltaY < 0 ? 1.15 : 0.87), 1, 5);
+  if (z.s === 1) z.x = z.y = 0;
+  applyZ();
+}, { passive: false });
+
+// pinch zoom, pan, swipe left/right, swipe down to close, double-tap zoom
 const ptrs = new Map();
-let g = null, lastTap = 0;
-lb.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('.lbBtn')) return;
-  lb.setPointerCapture(e.pointerId);
+let gs = null, lastTap = 0;
+const onImg = (x, y) => { const r = fx.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+veil.addEventListener('pointerdown', (e) => {
+  if (!open) return;
+  veil.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  g = { start: [...ptrs.values()].map((p) => ({ ...p })), z0: { ...z }, moved: false, onImg: e.target === img };
+  gs = { start: [...ptrs.values()].map((p) => ({ ...p })), z0: { ...z }, moved: false, onImg: onImg(e.clientX, e.clientY), axis: null };
 });
-lb.addEventListener('pointermove', (e) => {
-  if (!ptrs.has(e.pointerId) || !g) return;
+veil.addEventListener('pointermove', (e) => {
+  if (!ptrs.has(e.pointerId) || !gs || !open || open.anim) return;
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   const now = [...ptrs.values()];
-  if (now.length >= 2 && g.start.length >= 2) {
-    const d0 = Math.hypot(g.start[0].x - g.start[1].x, g.start[0].y - g.start[1].y);
+  if (now.length >= 2 && gs.start.length >= 2) {
+    const d0 = Math.hypot(gs.start[0].x - gs.start[1].x, gs.start[0].y - gs.start[1].y);
     const d1 = Math.hypot(now[0].x - now[1].x, now[0].y - now[1].y);
-    z.s = Math.min(5, Math.max(1, g.z0.s * (d1 / (d0 || 1))));
-    g.moved = true;
+    z.s = clamp(gs.z0.s * (d1 / (d0 || 1)), 1, 5);
+    gs.moved = true;
   } else if (now.length === 1) {
-    const dx = now[0].x - g.start[0].x, dy = now[0].y - g.start[0].y;
-    if (Math.abs(dx) + Math.abs(dy) > 6) g.moved = true;
-    if (g.z0.s > 1) { z.x = g.z0.x + dx; z.y = g.z0.y + dy; }
-    else { z.x = dx; z.y = 0; }
+    const dx = now[0].x - gs.start[0].x, dy = now[0].y - gs.start[0].y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) gs.moved = true;
+    if (gs.z0.s > 1) { z.x = gs.z0.x + dx; z.y = gs.z0.y + dy; }
+    else {
+      if (!gs.axis && gs.moved) gs.axis = Math.abs(dy) > Math.abs(dx) && dy > 0 ? 'y' : 'x';
+      if (gs.axis === 'y') { z.x = 0; z.y = Math.max(0, dy); veil.style.opacity = String(1 - Math.min(0.6, dy / 500)); }
+      else { z.x = dx; z.y = 0; }
+    }
   }
   applyZ();
 });
-const end = (e) => {
+const lbEnd = (e) => {
   if (!ptrs.has(e.pointerId)) return;
   ptrs.delete(e.pointerId);
-  if (!g) return;
-  if (ptrs.size) { g = { start: [...ptrs.values()].map((p) => ({ ...p })), z0: { ...z }, moved: true, onImg: true }; return; }
-  if (z.s <= 1.02 && g.z0.s <= 1) {
-    if (z.x > 60) return go(-1);
-    if (z.x < -60) return go(1);
+  if (!gs || !open) { gs = null; return; }
+  if (ptrs.size) { gs = { start: [...ptrs.values()].map((p) => ({ ...p })), z0: { ...z }, moved: true, onImg: true, axis: 'z' }; return; }
+  veil.style.opacity = '';
+  const g0 = gs; gs = null;
+  if (z.s <= 1.02 && g0.z0.s <= 1) {
+    if (g0.axis === 'y' && z.y > 90) return closeOpen();
+    if (g0.axis === 'x' && z.x > 60) return go(-1);
+    if (g0.axis === 'x' && z.x < -60) return go(1);
   }
-  if (!g.moved) {
+  if (!g0.moved) {
     const t = Date.now();
-    if (g.onImg && t - lastTap < 300) { z = z.s > 1 ? { s: 1, x: 0, y: 0 } : { s: 2.5, x: 0, y: 0 }; applyZ(true); lastTap = 0; g = null; return; }
+    if (g0.onImg && t - lastTap < 300) { z = z.s > 1 ? { s: 1, x: 0, y: 0 } : { s: 2.5, x: 0, y: 0 }; applyZ(true); lastTap = 0; return; }
     lastTap = t;
-    if (!g.onImg) { g = null; return closeLb(); }
+    if (!g0.onImg) return closeOpen();
   }
   if (z.s <= 1.02) z = { s: 1, x: 0, y: 0 };
   applyZ(true);
-  g = null;
 };
-lb.addEventListener('pointerup', end);
-lb.addEventListener('pointercancel', end);
+veil.addEventListener('pointerup', lbEnd);
+veil.addEventListener('pointercancel', lbEnd);
+
+drawSky();
+layout();
 
 // ---------- photo card ----------
 $('#mine').onclick = () => openPhotoCard(mine.list()[0]);
