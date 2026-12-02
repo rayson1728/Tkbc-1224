@@ -1,9 +1,9 @@
 import { expired } from '../_lib.js';
 
-// GET /img/notes/... or /img/photos/<code>/... → serve the JPEG from R2
+// GET /img/notes/..., /img/thumbs/... or /img/photos/<code>/... → serve the JPEG from R2
 export async function onRequestGet({ params, request, env }) {
   const key = (params.path || []).join('/');
-  if (!/^(notes|photos)\/[A-Za-z0-9_\/-]+\.jpg$/.test(key) || key.includes('..')) {
+  if (!/^(notes|thumbs|photos)\/[A-Za-z0-9_\/-]+\.jpg$/.test(key) || key.includes('..')) {
     return new Response('Not found', { status: 404 });
   }
   const obj = await env.BUCKET.get(key);

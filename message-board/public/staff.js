@@ -226,11 +226,18 @@ $('#upload').addEventListener('click', async () => {
   busy('上載緊…');
   try {
     const blob = await new Promise((r) => out.toBlob(r, 'image/jpeg', 0.86));
-    const res = await fetch(`/api/notes?w=${out.width}&h=${out.height}`, {
-      method: 'POST',
-      headers: { 'content-type': 'image/jpeg', 'x-staff-pin': pinStore.get() },
-      body: blob,
-    });
+    // small preview for the corkboard (long side 600px)
+    const ts = Math.min(1, 600 / Math.max(out.width, out.height));
+    const tc = document.createElement('canvas');
+    tc.width = Math.round(out.width * ts); tc.height = Math.round(out.height * ts);
+    tc.getContext('2d').drawImage(out, 0, 0, tc.width, tc.height);
+    const thumb = await new Promise((r) => tc.toBlob(r, 'image/jpeg', 0.8));
+    const fd = new FormData();
+    fd.append('full', blob, 'note.jpg');
+    fd.append('thumb', thumb, 'thumb.jpg');
+    fd.append('w', out.width);
+    fd.append('h', out.height);
+    const res = await fetch('/api/notes', { method: 'POST', headers: { 'x-staff-pin': pinStore.get() }, body: fd });
     if (res.status === 401) { pinStore.clear(); busy(); toast('密碼已更改，請重新登入'); show('login'); return; }
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
