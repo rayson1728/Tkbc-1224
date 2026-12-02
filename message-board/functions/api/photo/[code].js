@@ -1,14 +1,14 @@
 import { json, boothOk, eventFor, expired, CODE_RE } from '../../_lib.js';
 
-const FILES = ['4r', 'p1', 'p2', 'p3', 'p4'];
+const FILES = ['4r'];
 const MAX_BYTES = 15 * 1024 * 1024;
 
-// GET /api/photo/:code → the guest's boarding pass + 4 photos (only by the random code)
+// GET /api/photo/:code → the guest's 4R boarding pass (only by the random code)
 export async function onRequestGet({ params, env }) {
   const code = String(params.code);
   if (!CODE_RE.test(code)) return json({ error: 'bad code' }, 400);
   const res = await env.BUCKET.list({ prefix: `photos/${code}/`, include: ['customMetadata'] });
-  const objs = res.objects.filter((o) => !expired(o.customMetadata?.created));
+  const objs = res.objects.filter((o) => o.key.endsWith('/4r.jpg') && !expired(o.customMetadata?.created));
   if (!objs.length) return json({ error: 'not found' }, 404);
 
   const byName = Object.fromEntries(objs.map((o) => [o.key.split('/').pop().replace(/\.jpg$/, ''), o]));
@@ -19,11 +19,10 @@ export async function onRequestGet({ params, env }) {
     seat: meta.seat || '',
     created: meta.created,
     pass: byName['4r'] ? `/img/photos/${code}/4r.jpg` : null,
-    photos: ['p1', 'p2', 'p3', 'p4'].filter((n) => byName[n]).map((n) => `/img/photos/${code}/${n}.jpg`),
   });
 }
 
-// POST /api/photo/:code  (header X-Booth-Key, multipart: 4r, p1..p4, seat)
+// POST /api/photo/:code  (header X-Booth-Key, multipart: 4r, seat)
 // Called by the photo booth app after saving a 4R.
 export async function onRequestPost({ params, request, env }) {
   if (!boothOk(request, env)) return json({ error: 'key' }, 401);

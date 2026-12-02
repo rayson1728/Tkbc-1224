@@ -100,7 +100,7 @@ function appendNotes(notes, start) {
     el.style.transform = `rotate(${(r1 * 9 - 4.5).toFixed(1)}deg) translateY(${Math.round(r2 * 16 - 4)}px)`;
     el.setAttribute('aria-label', '睇大留言');
     const ratio = n.w && n.h ? `aspect-ratio:${n.w}/${n.h};` : '';
-    el.innerHTML = `<img src="${n.url}" alt="留言紙" loading="lazy" style="${ratio}">`;
+    el.innerHTML = `<img src="${n.thumb || n.url}" alt="留言紙" loading="lazy" style="${ratio}">`;
     el.onclick = () => openLb(start + k);
     frag.append(el);
   });
@@ -235,15 +235,13 @@ async function openPhotoCard(code) {
     const base = `xingguang-${info.seat || code}`;
     card.innerHTML = `${pick}<div class="tag">✈ ${flight}${seat}</div><h2>你嘅尋星之旅相</h2>
       ${info.pass ? `<img class="pass" src="${info.pass}" alt="4R 登機證">` : ''}
-      ${info.photos.length ? `<div class="thumbs">${info.photos.map((p) => `<img src="${p}" alt="相">`).join('')}</div>` : ''}
       <div class="stack" style="margin-top:16px">
         ${info.pass ? `<button class="btn red" type="button" data-dl="4r">⬇ 儲存 4R 登機證</button>` : ''}
-        ${info.photos.length ? `<button class="btn ghost" type="button" data-dl="all">⬇ 儲存 ${info.photos.length} 張原相</button>` : ''}
       </div>
       <div class="small">相片保留 60 日（至 ${until}）・記得儲低！</div>
       <button class="close" type="button">睇留言板 ↓</button>`;
     card.querySelectorAll('[data-dl]').forEach((b) => {
-      b.onclick = () => save(b.dataset.dl === '4r' ? [[info.pass, `${base}-4r.jpg`]] : info.photos.map((p, i) => [p, `${base}-${i + 1}.jpg`]));
+      b.onclick = () => save([[info.pass, `${base}-4r.jpg`]]);
     });
   }
   card.querySelector('.close').onclick = closeCard;
