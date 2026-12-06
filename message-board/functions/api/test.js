@@ -8,6 +8,7 @@ export async function onRequestDelete({ request, env }) {
   removed += await deleteWhere(env, 'notes/test/', () => true);
   removed += await deleteWhere(env, 'thumbs/test/', () => true);
   removed += await deleteWhere(env, 'photos/', (o) => o.customMetadata?.event === 'test');
+  removed += await deleteWhere(env, 'print/jobs/', (o) => /"event":"test"/.test(o.customMetadata?.j || ''));
   return json({ ok: true, removed });
 }
 

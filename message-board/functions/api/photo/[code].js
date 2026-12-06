@@ -1,4 +1,5 @@
 import { json, boothOk, eventFor, expired, CODE_RE } from '../../_lib.js';
+import { enqueue, getState, listJobs, snapshot } from '../../_print.js';
 
 const FILES = ['4r'];
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -22,8 +23,9 @@ export async function onRequestGet({ params, env }) {
   });
 }
 
-// POST /api/photo/:code  (header X-Booth-Key, multipart: 4r, seat)
-// Called by the photo booth app after saving a 4R.
+// POST /api/photo/:code  (header X-Booth-Key, multipart: 4r, seat, name?, print?)
+// Called by the photo booth app after saving a 4R. print=1 also puts it in the print queue
+// (once per code — a retried upload never prints twice).
 export async function onRequestPost({ params, request, env }) {
   if (!boothOk(request, env)) return json({ error: 'key' }, 401);
   const code = String(params.code);
@@ -48,5 +50,12 @@ export async function onRequestPost({ params, request, env }) {
     saved++;
   }
   if (!saved) return json({ error: 'no files' }, 400);
-  return json({ ok: true, saved, event: customMetadata.event });
+  let print = null;
+  if (String(form.get('print') || '') === '1') {
+    const job = await enqueue(env, { code, seat: customMetadata.seat, name: String(form.get('name') || ''), event: customMetadata.event });
+    const snap = snapshot(await listJobs(env), await getState(env));
+    const mine = snap.queue.find((j) => j.code === code);
+    print = { status: job.status, position: mine?.position || 0, etaSec: mine?.etaSec || 0, paused: snap.state.paused };
+  }
+  return json({ ok: true, saved, event: customMetadata.event, print });
 }
