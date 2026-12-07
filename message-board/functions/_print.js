@@ -52,9 +52,16 @@ export async function putJob(env, job) {
 }
 
 // Called by the photo upload. Returns the job, or the existing one if this code was already queued.
-export async function enqueue(env, { code, seat, name, event }) {
+export async function enqueue(env, { code, seat, name, event, reprint }) {
   const old = await getJob(env, code);
-  if (old) return old;
+  if (old) {
+    // reprint = booth 撳「打印」：印完 / 取消咗嘅再排一次；排緊 / 印緊就唔重複
+    if (reprint && (old.status === 'done' || old.status === 'cancelled')) {
+      const now = Date.now();
+      return putJob(env, Object.assign(old, { status: 'queued', queuedAt: now, front: false, error: '', copies: (old.copies || 1) + (old.status === 'done' ? 1 : 0) }));
+    }
+    return old;
+  }
   const now = Date.now();
   return putJob(env, { code, event: event || '', seat: seat || '', name: (name || '').slice(0, 24), status: 'queued', created: now, queuedAt: now, copies: 1, attempts: 0, error: '' });
 }

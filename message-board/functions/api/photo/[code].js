@@ -23,7 +23,7 @@ export async function onRequestGet({ params, env }) {
   });
 }
 
-// POST /api/photo/:code  (header X-Booth-Key, multipart: 4r, seat, name?, print?)
+// POST /api/photo/:code  (header X-Booth-Key, multipart: 4r, seat, name?, print?, reprint?)
 // Called by the photo booth app after saving a 4R. print=1 also puts it in the print queue
 // (once per code — a retried upload never prints twice).
 export async function onRequestPost({ params, request, env }) {
@@ -52,7 +52,7 @@ export async function onRequestPost({ params, request, env }) {
   if (!saved) return json({ error: 'no files' }, 400);
   let print = null;
   if (String(form.get('print') || '') === '1') {
-    const job = await enqueue(env, { code, seat: customMetadata.seat, name: String(form.get('name') || ''), event: customMetadata.event });
+    const job = await enqueue(env, { code, seat: customMetadata.seat, name: String(form.get('name') || ''), event: customMetadata.event, reprint: String(form.get('reprint') || '') === '1' });
     const snap = snapshot(await listJobs(env), await getState(env));
     const mine = snap.queue.find((j) => j.code === code);
     print = { status: job.status, position: mine?.position || 0, etaSec: mine?.etaSec || 0, paused: snap.state.paused };
