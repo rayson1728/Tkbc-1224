@@ -33,6 +33,9 @@ async function init() {
 
   const started = state.events.filter((e) => state.now >= e.start);
   let tab = (started.at(-1) || state.events[0]).id;
+  // ?f=1213 / ?f=1224：相機 QR 直接開嗰場
+  const f = params.get('f');
+  if (f && state.events.some((e) => e.id === f)) tab = f;
   if (state.testPin) tab = 'test';
   renderTabs();
   $('#mine').hidden = !mine.list().length;
