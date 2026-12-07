@@ -31,6 +31,9 @@ bad()  { say "${c_r}$*${c_0}"; }
 
 # ── 設定 ────────────────────────────────────────────────
 BOARD="${BOARD_DEFAULT}"; KEY=""; PRINTER=""; PAGESIZE=""; EXTRA=""; SCALING="fill"
+# CP1300 無邊打印會將張相放大少少，四邊切走約 3–4 mm。印之前喺四邊加 PAD_MM 毫米米白邊抵銷
+# （印出嚟仲出界就加大，四邊白邊太闊就減細；0 = 唔加）
+PAD_MM=4
 [ -f "${CONF}" ] && . "${CONF}"
 
 save_conf() {
@@ -42,6 +45,7 @@ save_conf() {
     printf 'PAGESIZE=%q\n' "${PAGESIZE}"
     printf 'EXTRA=%q\n' "${EXTRA}"
     printf 'SCALING=%q\n' "${SCALING}"
+    printf 'PAD_MM=%q\n' "${PAD_MM}"
   } > "${CONF}"
 }
 
@@ -152,12 +156,32 @@ test_print() {
 
 # ── 打印 ────────────────────────────────────────────────
 JOBID=""
+# 喺四邊加米白邊（比例保持 100:148），等打印機放大切邊時只係切走白邊
+pad_file() {
+  local f="$1" w h pw ph
+  [ "${PAD_MM:-0}" -gt 0 ] 2>/dev/null || { echo "${f}"; return; }
+  command -v sips >/dev/null || { echo "${f}"; return; }
+  w=$(sips -g pixelWidth "${f}" 2>/dev/null | awk '/pixelWidth/{print $2}')
+  h=$(sips -g pixelHeight "${f}" 2>/dev/null | awk '/pixelHeight/{print $2}')
+  [ -n "${w}" ] && [ -n "${h}" ] || { echo "${f}"; return; }
+  # 每 mm = 闊度 / 100；高度按比例加，保持形狀
+  pw=$(( w + 2 * PAD_MM * w / 100 ))
+  ph=$(( h * pw / w ))
+  if sips -p "${ph}" "${pw}" --padColor F6F3EC "${f}" --out "${f%.jpg}-pad.jpg" >/dev/null 2>&1; then
+    echo "${f%.jpg}-pad.jpg"
+  else
+    echo "${f}"
+  fi
+}
+
 print_file() {
+  local src
+  src=$(pad_file "$1")
   local out args=(-d "${PRINTER}" -n 1 -t "尋星之旅 $2" -o print-scaling="${SCALING}")
   [ -n "${PAGESIZE}" ] && args+=(-o PageSize="${PAGESIZE}")
   # shellcheck disable=SC2206
   [ -n "${EXTRA}" ] && args+=(${EXTRA})
-  out=$(lp "${args[@]}" "$1" 2>&1) || { echo "${out}"; return 1; }
+  out=$(lp "${args[@]}" "${src}" 2>&1) || { echo "${out}"; return 1; }
   JOBID=$(printf '%s' "${out}" | sed -n 's/.*request id is \([^ ]*\).*/\1/p')
 }
 
@@ -222,7 +246,7 @@ run_job() {
       break
     fi
   done
-  rm -f "${f}"
+  rm -f "${f}" "${f%.jpg}-pad.jpg"
 }
 
 # ── 主程式 ──────────────────────────────────────────────
@@ -237,7 +261,7 @@ caffeinate -dims -w $$ &
 
 echo
 ok "尋星之旅 打印小程式 v${VERSION} 開咗"
-say "打印機：${PRINTER} ・ 紙張：${PAGESIZE:-預設} ${EXTRA}"
+say "打印機：${PRINTER} ・ 紙張：${PAGESIZE:-預設} ${EXTRA} ・ 防出界白邊：${PAD_MM} mm"
 say "隊列頁：${BOARD}/print"
 say "要停：撳 Control + C"
 echo
