@@ -95,6 +95,7 @@ function render() {
   $('#qCount').textContent = queue.length ? `· ${queue.length} 張` : '';
   $('#queue').innerHTML = queue.length ? queue.map((j) => `<li>
       <div class="pos">${j.position}</div>
+      <img class="thumb" src="${img(j.code)}" alt="" loading="lazy">
       <div class="li-main"><div class="li-seat">${esc(j.seat)}<span class="li-name">${esc(j.name)}</span></div>
         <div class="li-sub">${hhmm(j.queuedAt)} 排隊・${state.paused ? '暫停中' : mins(j.etaSec)}${j.copies > 1 ? `・第 ${j.copies} 張` : ''}</div>
         ${j.error ? `<div class="li-err">${esc(j.error)}</div>` : ''}</div>
@@ -109,10 +110,11 @@ function render() {
   $('#cancelled').innerHTML = cancelled.map((j) => row(j, `${hhmm(j.updated)} 取消`)).join('');
 }
 
-const row = (j, sub) => `<li><div class="li-main"><div class="li-seat">${esc(j.seat)}<span class="li-name">${esc(j.name)}</span></div><div class="li-sub">${sub}</div></div>
+const row = (j, sub) => `<li><img class="thumb" src="${img(j.code)}" alt="" loading="lazy"><div class="li-main"><div class="li-seat">${esc(j.seat)}<span class="li-name">${esc(j.name)}</span></div><div class="li-sub">${sub}</div></div>
   <div class="acts"><a class="mini" href="${img(j.code)}" target="_blank" rel="noopener">睇相</a><button class="mini" data-act="reprint" data-code="${j.code}">重印</button></div></li>`;
 
 document.addEventListener('click', async (e) => {
+  if (e.target.matches('img.thumb')) return window.open(e.target.src, '_blank', 'noopener');
   const t = e.target.closest('button');
   if (!t) return;
   try {
