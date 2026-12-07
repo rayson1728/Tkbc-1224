@@ -8,6 +8,7 @@
 | 攞相 | `/?p=<隨機碼>` | 4R 上面個 QR，彈出「你嘅尋星之旅相」，可以儲存張 4R |
 | 同工上載 | `/staff` | 輸入數字密碼 → 影紙 → 自動執 → 拖四角 → 遮 → 上載 |
 | 測試模式 | `/?test=1` | 同工密碼，睇同清走測試資料 |
+| 打印隊列 | `/print` | 同工密碼。MacBook / iPad 睇住排緊邊張、印緊邊張（估計進度）、暫停／繼續、取消、重印、紙同色帶剩幾多 |
 
 ## 點分場
 
@@ -39,10 +40,46 @@
 ```
 POST /api/photo/<code>
 Header: X-Booth-Key: <BOOTH_KEY>
-multipart/form-data: 4r (JPEG), seat (例如 A07)
+multipart/form-data: 4r (JPEG), seat (例如 A07), name, print (1 = 加入打印隊列)
 ```
 
 `<code>` 係 4R QR 入面嗰個隨機碼（6–40 個英文字母／數字）。只可以用呢個碼攞相，座位號碼攞唔到。
+
+## 現場打印（iPad 影 → MacBook 印 → CP1300）
+
+```
+iPad photobooth ──上載 4R + print=1──▶ 留言板 (R2: photos/ + print/jobs/)
+                                             ▲            │
+                         打印隊列頁 /print ──┘            │ 每 3 秒問一次
+                                                          ▼
+                                  MacBook print-agent.sh ──lp (USB)──▶ CP1300
+```
+
+- 影完自動印一張；同一個相片碼只會排一次隊（iPad 上載失敗再試都唔會印兩張）。
+- 進度係按時間估（CP1300 一張約 47 秒），打印機本身唔報 %。
+- 紙盒 18 張、色帶 36 張：每印完一張自動減一，去到 0 自動暫停；打印機報冇紙／卡紙／冇色帶都會自動暫停，嗰張排返第一。
+- MacBook 程式只用 macOS 本身有嘅 bash、curl、`lp`，唔使裝嘢；第一次會自動搵 CP1300、揀明信片無邊紙張。
+
+### MacBook 設定（做一次）
+
+1. USB 線接 CP1300，開機。系統設定 → 印表機與掃描器 → 加入 Canon SELPHY CP1300（冇 driver 就跟 macOS 提示下載）。
+2. 開「終端機」(Terminal)，貼呢句再撳 Enter：
+   ```
+   curl -fsSL https://24-12-board.pages.dev/print-agent.sh -o ~/print-agent.sh && bash ~/print-agent.sh
+   ```
+3. 跟住問：留言板網址（直接 Enter）、BOOTH_KEY、打印機同紙張（自動揀好，直接 Enter）、印唔印測試相。
+4. 見到「等緊新相…」就得，Terminal 開住唔好閂。部 Mac 唔會瞓覺。
+5. 之後再開：Terminal 打 `bash ~/print-agent.sh`。重新設定：`bash ~/print-agent.sh --setup`；淨係試印：`--test`。
+
+### 打印 API（Mac 程式用，X-Booth-Key）
+
+| | |
+|---|---|
+| `POST /api/print/claim` | 攞下一張；答 `JOB <code> <seat> <img>` / `IDLE` / `PAUSED <原因>` / `BUSY <code>`（純文字） |
+| `POST /api/print/<code>` `action=ping\|done\|error\|release` | 報進度；`error` = 排返第一 + 暫停 |
+| `GET /api/print` | 成條隊（同工密碼都得） |
+| `POST /api/print/<code>` `{action: cancel\|reprint\|top}` | 同工：取消、重印、置頂 |
+| `POST /api/print/state` | 同工：暫停／繼續、紙同色帶數量 |
 
 ## 本機試
 
