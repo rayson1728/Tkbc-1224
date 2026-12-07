@@ -482,10 +482,7 @@ function closeCard() { $('#pc').hidden = true; document.body.style.overflow = ''
 
 async function openPhotoCard(code) {
   const card = $('#pcCard');
-  const codes = mine.list();
-  const pick = codes.length > 1
-    ? `<div class="pick">${codes.map((c, i) => `<button type="button" data-c="${c}" class="${c === code ? 'on' : ''}">第 ${codes.length - i} 次</button>`).join('')}</div>`
-    : '';
+  const pick = '';   // 只顯示最新嗰張（Rayson 7/12：唔要「第幾次」）
   card.innerHTML = `<div class="spinner" style="border-color:#ddd;border-top-color:var(--gold)"></div>`;
   $('#pc').hidden = false;
   document.body.style.overflow = 'hidden';
@@ -504,7 +501,7 @@ async function openPhotoCard(code) {
     const flight = info.event === 'test' ? '測試' : `FLIGHT ${info.event}`;
     const until = new Date(Date.parse(info.created) + 60 * 864e5).toLocaleDateString('zh-HK', { year: 'numeric', month: 'long', day: 'numeric' });
     const base = `xingguang-${info.seat || code}`;
-    card.innerHTML = `${pick}<div class="tag">✈ ${flight}${seat}</div><h2>你嘅尋星之旅相</h2>
+    card.innerHTML = `${pick}<div class="tag">✈ ${flight}${seat}</div><h2>你嘅${info.event === '1213' ? '聖Joy同Join' : '尋星之旅'}相</h2>
       ${info.pass ? `<img class="pass" src="${info.pass}" alt="4R 登機證">` : ''}
       <div class="stack" style="margin-top:16px">
         ${info.pass ? `<button class="btn red" type="button" data-dl="4r">⬇ 儲存 4R 登機證</button>` : ''}
