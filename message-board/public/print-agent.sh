@@ -149,9 +149,9 @@ setup() {
 
 test_print() {
   local f="${TMP}/test.jpg"
-  # 一張真嘅 4R 登機證（A01 樣本）
+  # 一張真嘅 100×148 登機證（A01 樣本，已經有金色出血位）
   curl -fsS --max-time 60 -o "${f}" "${BOARD}/print-test.jpg" || { warn "下載唔到測試相（網絡？）"; return; }
-  print_file "${f}" "TEST" && ok "已送出測試相，睇吓 CP1300 出唔出相、有冇白邊。"
+  print_file "${f}" "TEST" nopad && ok "已送出測試相，睇吓 CP1300 出唔出相、有冇白邊。"
 }
 
 # ── 打印 ────────────────────────────────────────────────
@@ -174,9 +174,10 @@ pad_file() {
   fi
 }
 
+# print_file <檔案> <標題> [nopad]  — nopad：相片 App 已經整好出血位（print.jpg），唔使再加白邊
 print_file() {
-  local src
-  src=$(pad_file "$1")
+  local src="$1"
+  [ "$3" = "nopad" ] || src=$(pad_file "$1")
   local out args=(-d "${PRINTER}" -n 1 -t "尋星之旅 $2" -o print-scaling="${SCALING}")
   [ -n "${PAGESIZE}" ] && args+=(-o PageSize="${PAGESIZE}")
   # shellcheck disable=SC2206
@@ -210,7 +211,9 @@ run_job() {
     report "${code}" release "MacBook 下載唔到相（網絡？）" >/dev/null
     sleep 5; return
   fi
-  if ! print_file "${f}" "${seat}"; then
+  local nopad=""
+  case "${path}" in */print.jpg) nopad="nopad" ;; esac
+  if ! print_file "${f}" "${seat}" "${nopad}"; then
     bad "送唔到去打印機"
     report "${code}" error "送唔到去打印機：$(printer_line)" >/dev/null
     rm -f "${f}"; return

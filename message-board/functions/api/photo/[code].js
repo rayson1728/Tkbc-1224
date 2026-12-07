@@ -1,7 +1,8 @@
 import { json, boothOk, eventFor, expired, CODE_RE } from '../../_lib.js';
 import { enqueue, getState, listJobs, snapshot } from '../../_print.js';
 
-const FILES = ['4r'];
+// form field → R2 file name. printjpg = 打印版（四邊出血位），只係 MacBook 用
+const FILES = [['4r', '4r'], ['printjpg', 'print']];
 const MAX_BYTES = 15 * 1024 * 1024;
 
 // GET /api/photo/:code → the guest's 4R boarding pass (only by the random code)
@@ -23,7 +24,7 @@ export async function onRequestGet({ params, env }) {
   });
 }
 
-// POST /api/photo/:code  (header X-Booth-Key, multipart: 4r, seat, name?, print?, reprint?)
+// POST /api/photo/:code  (header X-Booth-Key, multipart: 4r, printjpg?, seat, name?, print?, reprint?)
 // Called by the photo booth app after saving a 4R. print=1 also puts it in the print queue
 // (once per code — a retried upload never prints twice).
 export async function onRequestPost({ params, request, env }) {
@@ -39,8 +40,8 @@ export async function onRequestPost({ params, request, env }) {
     seat: String(form.get('seat') || '').slice(0, 8),
   };
   let saved = 0;
-  for (const name of FILES) {
-    const file = form.get(name);
+  for (const [field, name] of FILES) {
+    const file = form.get(field);
     if (!file || typeof file === 'string') continue;
     if (file.size > MAX_BYTES) return json({ error: `${name} too big` }, 413);
     await env.BUCKET.put(`photos/${code}/${name}.jpg`, await file.arrayBuffer(), {

@@ -43,7 +43,10 @@ export async function onRequestPost({ request, env }) {
   if (!next) return text('IDLE');
   Object.assign(next, { status: 'printing', startedAt: now, attempts: (next.attempts || 0) + 1, front: false });
   await putJob(env, next);
-  return text(`JOB ${next.code} ${next.seat || '-'} /img/photos/${next.code}/4r.jpg`);
+  // 相片 App 有上載打印版（四邊出血 + 金色頂條延伸）就印嗰張，冇就印 4r.jpg（MacBook 會自己加白邊）
+  const hasPrint = await env.BUCKET.head(`photos/${next.code}/print.jpg`);
+  const file = hasPrint ? 'print.jpg' : '4r.jpg';
+  return text(`JOB ${next.code} ${next.seat || '-'} /img/photos/${next.code}/${file}`);
 }
 
 export async function readBody(request) {
