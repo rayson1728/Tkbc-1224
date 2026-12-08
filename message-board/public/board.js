@@ -22,7 +22,7 @@ async function init() {
   try {
     const r = await (await fetch('/api/auth')).json();
     state.events = r.events; state.now = r.now;
-  } catch { state.events = [{ id: '1213', label: '12月13日', start: 0 }, { id: '1224', label: '平安夜', start: 0 }]; }
+  } catch { state.events = [{ id: '1213', label: '石硤尾', date: '12月13日', start: 0 }, { id: '1224', label: '飛機庫', date: '平安夜', start: 0 }]; }
 
   if (params.get('test') === '1') {
     let pin = pinStore.get();
@@ -93,7 +93,7 @@ function showEmpty() {
   const ev = state.events.find((e) => e.id === state.tab);
   const future = ev && state.now < ev.start;
   const el = $('#empty');
-  el.innerHTML = future ? `<b>${ev.label}見！ ✦</b>到時呢度會貼滿大家嘅留言` : state.tab === 'test' ? '冇測試資料' : '<b>仲未有留言</b>第一張就快貼上嚟';
+  el.innerHTML = future ? `<b>${ev.date || ev.label}見！ ✦</b>到時呢度會貼滿大家嘅留言` : state.tab === 'test' ? '冇測試資料' : '<b>仲未有留言</b>第一張就快貼上嚟';
   el.style.top = `${g.top + 30}px`;
   el.hidden = false;
 }
