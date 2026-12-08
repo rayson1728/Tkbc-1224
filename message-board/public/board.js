@@ -38,7 +38,6 @@ async function init() {
   if (f && state.events.some((e) => e.id === f)) tab = f;
   if (state.testPin) tab = 'test';
   renderTabs();
-  $('#mine').hidden = !mine.list().length;
 
   if (incoming) {
     const info = await openPhotoCard(incoming);
@@ -135,15 +134,18 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 function layout() {
   const W = innerWidth, H = innerHeight;
-  const cw = clamp(Math.min(W * 0.46, H * 0.3), 140, 290);
+  const headB = $('#head').getBoundingClientRect().bottom;
+  const footH = H - $('#foot').getBoundingClientRect().top + 8;
+  const avail = H - headB - footH;
+  // tallest card is ch * 1.25; keep it inside the space between header and footer
+  const cw = clamp(Math.min(W * 0.46, H * 0.3, (avail * 0.9) / (1.35 * 1.25)), 120, 290);
   const ch = cw * 1.35;
   const R = Math.max(cw * 3.4, W * 1.05);
   const unit = cw * 1.08; // px of travel per card
   const step = unit / R; // radians per card
-  const headB = $('#head').getBoundingClientRect().bottom;
-  const footH = H - $('#foot').getBoundingClientRect().top + 8;
-  const avail = H - headB - footH;
-  const top = headB + Math.max(H * 0.03, (avail - ch) * 0.45);
+  // centre the wheel band (tallest card plus the side cards' drop) between header and footer
+  const span = ch * 1.15 + R * (1 - Math.cos(step)) * 0.5;
+  const top = headB + Math.max(8, (avail - span) / 2);
   const cy = top + R;
   const amax = Math.asin(Math.min(1, (W / 2 + cw) / R));
   g = { W, H, cw, ch, R, unit, step, top, cy, K: Math.ceil(amax / step) + 1 };
@@ -476,7 +478,6 @@ drawSky();
 layout();
 
 // ---------- photo card ----------
-$('#mine').onclick = () => openPhotoCard(mine.list()[0]);
 $('#pc').onclick = (e) => { if (e.target.id === 'pc') closeCard(); };
 function closeCard() { $('#pc').hidden = true; document.body.style.overflow = ''; }
 
@@ -486,7 +487,6 @@ async function openPhotoCard(code) {
   card.innerHTML = `<div class="spinner" style="border-color:#ddd;border-top-color:var(--gold)"></div>`;
   $('#pc').hidden = false;
   document.body.style.overflow = 'hidden';
-  $('#mine').hidden = false;
   let info = null;
   try {
     const r = await fetch(`/api/photo/${encodeURIComponent(code)}`);
