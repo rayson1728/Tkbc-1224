@@ -85,7 +85,7 @@ function render() {
       <div style="flex:1"><div class="seat">${esc(printing.seat)}</div><div class="who">${esc(printing.name) || '&nbsp;'}</div>
       <div class="bar"><i id="barFill"></i></div>
       <div class="sub"><span id="barTxt"></span>${printing.attempts > 1 ? `・第 ${printing.attempts} 次試` : ''}</div>
-      <div class="acts" style="margin-top:8px"><button class="mini red" data-act="cancel" data-code="${printing.code}">停止呢張</button></div></div></div>`;
+      <div class="acts" style="margin-top:8px"><button class="mini" data-qr="${printing.code}">QR code</button><button class="mini red" data-act="cancel" data-code="${printing.code}">停止呢張</button></div></div></div>`;
     tickBar();
   } else {
     $('#nowBox').innerHTML = `<div class="empty">${state.paused ? '已暫停' : queue.length ? '等 MacBook 攞相…' : '冇嘢印緊'}</div>`;
@@ -99,7 +99,7 @@ function render() {
       <div class="li-main"><div class="li-seat">${esc(j.seat)}<span class="li-name">${esc(j.name)}</span></div>
         <div class="li-sub">${hhmm(j.queuedAt)} 排隊・${state.paused ? '暫停中' : mins(j.etaSec)}${j.copies > 1 ? `・第 ${j.copies} 張` : ''}</div>
         ${j.error ? `<div class="li-err">${esc(j.error)}</div>` : ''}</div>
-      <div class="acts">${j.position > 1 ? `<button class="mini" data-act="top" data-code="${j.code}">置頂</button>` : ''}<button class="mini red" data-act="cancel" data-code="${j.code}">取消</button></div>
+      <div class="acts"><button class="mini" data-qr="${j.code}">QR code</button>${j.position > 1 ? `<button class="mini" data-act="top" data-code="${j.code}">置頂</button>` : ''}<button class="mini red" data-act="cancel" data-code="${j.code}">取消</button></div>
     </li>`).join('') : '<li class="empty">冇人排隊</li>';
 
   // done / cancelled
@@ -111,12 +111,14 @@ function render() {
 }
 
 const row = (j, sub) => `<li><img class="thumb" src="${img(j.code)}" alt="" loading="lazy"><div class="li-main"><div class="li-seat">${esc(j.seat)}<span class="li-name">${esc(j.name)}</span></div><div class="li-sub">${sub}</div></div>
-  <div class="acts"><a class="mini" href="${img(j.code)}" target="_blank" rel="noopener">睇相</a><button class="mini" data-act="reprint" data-code="${j.code}">重印</button></div></li>`;
+  <div class="acts"><button class="mini" data-qr="${j.code}">QR code</button><a class="mini" href="${img(j.code)}" target="_blank" rel="noopener">睇相</a><button class="mini" data-act="reprint" data-code="${j.code}">重印</button></div></li>`;
 
 document.addEventListener('click', async (e) => {
   if (e.target.matches('img.thumb')) return window.open(e.target.src, '_blank', 'noopener');
+  if (e.target.id === 'qrModal' || e.target.id === 'qrClose') { $('#qrModal').hidden = true; return; }
   const t = e.target.closest('button');
   if (!t) return;
+  if (t.dataset.qr) return showQR(t.dataset.qr);
   try {
     if (t.dataset.act) {
       const j = [data.printing, ...data.queue, ...data.done, ...data.cancelled].find((x) => x && x.code === t.dataset.code);
@@ -177,3 +179,19 @@ function tickBar() {
 }
 setInterval(tickBar, 1000);
 if (pin) start(); else $('#login').hidden = false;
+
+// 「QR code」：顯示返呢張相嘅下載 QR（同相機完成頁一樣：留言板 ?p=<相片碼>）
+function showQR(code) {
+  const j = [data.printing, ...data.queue, ...data.done, ...data.cancelled].find((x) => x && x.code === code);
+  const q = qrcode(0, 'M');
+  q.addData(`${location.origin}/?p=${code}`);
+  q.make();
+  const n = q.getModuleCount(), cell = 8, quiet = 2, c = $('#qrCanvas');
+  c.width = c.height = (n + quiet * 2) * cell;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#1B2230';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + quiet) * cell, (r + quiet) * cell, cell, cell);
+  $('#qrSeat').innerHTML = `${esc(j?.seat || '')}${j?.name ? `<small>${esc(j.name)}</small>` : ''}`;
+  $('#qrModal').hidden = false;
+}

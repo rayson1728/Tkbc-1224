@@ -10,6 +10,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
 <style>
+  .qrm { position: fixed; inset: 0; z-index: 50; background: rgba(8,10,18,.78); display: grid; place-items: center; padding: 20px; }
+  .qrm[hidden] { display: none; }
+  .qrm-card { background: #F6F3EC; color: #2C3336; border-radius: 22px; padding: 22px 24px 18px; text-align: center; width: min(360px, 100%); }
+  .qrm-seat { font-size: 26px; font-weight: 900; letter-spacing: .06em; margin-bottom: 10px; }
+  .qrm-seat small { display: block; font-size: 14px; font-weight: 500; color: #8a6d2a; letter-spacing: 0; }
+  .qrm canvas { width: 260px; height: 260px; image-rendering: pixelated; }
+  .qrm p { margin: 8px 0 14px; font-size: 15px; color: #555; }
   body { background: linear-gradient(#141a2b, #10141f) fixed; color: #eef; }
   .wrap { max-width: 980px; margin: 0 auto; padding: 18px 18px calc(30px + var(--safe-b)); }
   header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -128,6 +135,15 @@
   <p class="sub" style="text-align:center;margin-top:22px">每 3 秒自動更新・<button class="mini" id="logout" type="button">登出</button></p>
 </main>
 
+<div id="qrModal" class="qrm" hidden>
+  <div class="qrm-card">
+    <div class="qrm-seat" id="qrSeat"></div>
+    <canvas id="qrCanvas"></canvas>
+    <p>用手機相機掃，就可以下載返呢張相</p>
+    <button class="btn" type="button" id="qrClose">關閉</button>
+  </div>
+</div>
+<script src="vendor/qrcode.js"></script>
 <script type="module" src="print.js"></script>
 </body>
 </html>
