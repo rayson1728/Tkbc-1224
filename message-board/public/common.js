@@ -54,5 +54,5 @@ export async function checkPin(pin) {
 }
 
 export function eventName(id) {
-  return { '1213': 'FLIGHT 1213・12月13日', '1224': 'FLIGHT 1224・平安夜', test: '測試' }[id] || id;
+  return { '1213': 'FLIGHT 1213・石硤尾', '1224': 'FLIGHT 1224・飛機庫', test: '測試' }[id] || id;
 }

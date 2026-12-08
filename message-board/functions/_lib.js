@@ -13,8 +13,8 @@ const HKT = 8 * HOUR;
 // so uploads just after midnight still count for that night.
 // Anything outside these windows is treated as "test" and hidden from the public.
 export const EVENTS = [
-  { id: '1213', label: '12月13日', start: hkt(2026, 12, 13, 0), end: hkt(2026, 12, 14, 6) },
-  { id: '1224', label: '平安夜', start: hkt(2026, 12, 24, 0), end: hkt(2026, 12, 25, 6) },
+  { id: '1213', label: '石硤尾', date: '12月13日', start: hkt(2026, 12, 13, 0), end: hkt(2026, 12, 14, 6) },
+  { id: '1224', label: '飛機庫', date: '平安夜', start: hkt(2026, 12, 24, 0), end: hkt(2026, 12, 25, 6) },
 ];
 
 function hkt(y, m, d, h) {

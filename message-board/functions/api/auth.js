@@ -9,5 +9,5 @@ export async function onRequestPost({ request, env }) {
 
 // GET /api/auth → public event list for the board tabs
 export async function onRequestGet() {
-  return json({ events: EVENTS.map(({ id, label, start, end }) => ({ id, label, start, end })), now: Date.now() });
+  return json({ events: EVENTS.map(({ id, label, date, start, end }) => ({ id, label, date, start, end })), now: Date.now() });
 }
