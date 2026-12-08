@@ -28,8 +28,6 @@
   .tabs button { padding: 7px 13px; border-radius: 999px; background: none; color: #a9a8bb; font-size: 12.5px; white-space: nowrap; }
   .tabs button[aria-selected="true"] { background: var(--gold2); color: var(--navy); font-weight: 700; }
   .tabs button.test[aria-selected="true"] { background: #5a6380; color: #fff; }
-  #mine { position: absolute; right: 12px; top: calc(14px + env(safe-area-inset-top, 0px)); background: var(--gold2); color: var(--navy);
-    font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; z-index: 5; }
   .testbar { display: flex; gap: 10px; align-items: center; justify-content: center; color: #ccd; font-size: 12px; margin-top: 8px; }
   .testbar button { background: var(--red); color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; }
 
@@ -100,7 +98,6 @@
   <div class="lead">多謝每一位停低寫低祝福嘅你</div>
   <div class="tabs" id="tabs" role="tablist"></div>
   <div class="testbar" id="testbar" hidden><span>測試資料只有同工睇到</span><button id="clearTest" type="button">清走全部測試資料</button></div>
-  <button id="mine" type="button" hidden>🎫 我嘅相</button>
 </header>
 <footer id="foot">
   <div class="navrow">
