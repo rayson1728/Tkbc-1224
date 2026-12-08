@@ -144,9 +144,10 @@ function layout() {
   const unit = cw * 1.08; // px of travel per card
   const step = unit / R; // radians per card
   // centre the wheel band (tallest card plus the side cards' drop) between header and footer
-  const span = ch * 1.15 + R * (1 - Math.cos(step)) * 0.5;
-  const top = headB + Math.max(8, (avail - span) / 2);
-  const cy = top + R;
+  // every card's vertical middle sits on one circle (radius R); centre that line in the free space
+  const mid = headB + Math.max(ch * 0.63 + 8, avail / 2 - R * (1 - Math.cos(step)) * 0.25);
+  const top = mid - ch / 2;
+  const cy = mid + R;
   const amax = Math.asin(Math.min(1, (W / 2 + cw) / R));
   g = { W, H, cw, ch, R, unit, step, top, cy, K: Math.ceil(amax / step) + 1 };
   for (const el of slots.values()) sizeCard(el);
@@ -158,7 +159,8 @@ function sizeCard(el) {
   const n = state.notes[mod(+el.dataset.i, state.notes.length)];
   const ratio = n?.w && n?.h ? n.h / n.w : 1.35;
   const h = clamp(g.cw * ratio, g.cw * 0.6, g.ch * 1.25);
-  Object.assign(el.style, { width: `${g.cw}px`, height: `${h}px`, marginLeft: `${-g.cw / 2}px`, transformOrigin: `50% ${g.R}px` });
+  Object.assign(el.style, { width: `${g.cw}px`, height: `${h}px`, marginLeft: `${-g.cw / 2}px`, transformOrigin: `50% ${g.R + h / 2}px` });
+  el.dataset.h = h;
 }
 
 function render() {
@@ -181,7 +183,7 @@ function render() {
         slots.set(i, el);
       }
       el.classList.toggle('gone', !!open && mod(i, n) === open.idx);
-      el.style.transform = `translateY(${g.top}px) rotate(${(i - w.pos) * g.step}rad)`;
+      el.style.transform = `translateY(${g.cy - g.R - el.dataset.h / 2}px) rotate(${(i - w.pos) * g.step}rad)`;
     }
   }
   for (const [i, el] of slots) if (!seen.has(i)) { el.remove(); slots.delete(i); }
@@ -313,7 +315,7 @@ function cardPose(slot) {
   const ratio = note.w && note.h ? note.h / note.w : 1.35;
   const h = clamp(g.cw * ratio, g.cw * 0.6, g.ch * 1.25);
   const a = (slot - w.pos) * g.step;
-  const r = g.R - h / 2;
+  const r = g.R;
   return { x: g.W / 2 + r * Math.sin(a) - innerWidth / 2, y: g.cy - r * Math.cos(a) - innerHeight / 2, a, s: g.cw / open.FW };
 }
 const tf = (x, y, a, ry, s) => `translate(-50%,-50%) ${P} translate(${x}px,${y}px) rotate(${a}rad) rotateY(${ry}deg) scale(${s})`;
