@@ -4,18 +4,11 @@ const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
 const state = { events: [], now: Date.now(), tab: null, notes: [], done: false, testPin: '' };
 
-// ---------- my booth photos (?p=code) ----------
-const MINE_KEY = 'board.myPhotos';
-const mine = {
-  list() { try { return JSON.parse(localStorage.getItem(MINE_KEY) || '[]'); } catch { return []; } },
-  add(code) { const l = mine.list().filter((c) => c !== code); l.unshift(code); try { localStorage.setItem(MINE_KEY, JSON.stringify(l.slice(0, 10))); } catch {} },
-};
+// ---------- 舊相片 QR (?p=code) ----------
+// 攞相頁已經搬咗去 photobooth 網站，舊連結自動轉過去
+const PHOTOBOOTH = 'https://24-12-photobooth.rsc-rayson.workers.dev';
 const incoming = params.get('p');
-if (incoming && /^[A-Za-z0-9_-]{6,40}$/.test(incoming)) mine.add(incoming);
-if (params.has('p')) {
-  params.delete('p');
-  history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash);
-}
+if (incoming && /^[A-Za-z0-9_-]{6,40}$/.test(incoming)) location.replace(`${PHOTOBOOTH}/get?p=${encodeURIComponent(incoming)}`);
 
 // ---------- tabs ----------
 async function init() {
@@ -39,10 +32,6 @@ async function init() {
   if (state.testPin) tab = 'test';
   renderTabs();
 
-  if (incoming) {
-    const info = await openPhotoCard(incoming);
-    if (info?.event && (info.event !== 'test' || state.testPin)) tab = info.event;
-  }
   selectTab(tab);
 }
 
@@ -283,7 +272,6 @@ stage.addEventListener('wheel', (e) => {
 $('#prev').onclick = () => nudge(-1);
 $('#next').onclick = () => nudge(1);
 addEventListener('keydown', (e) => {
-  if (!$('#pc').hidden) return;
   if (open) {
     if (e.key === 'Escape') closeOpen();
     if (e.key === 'ArrowLeft') go(-1);
@@ -478,63 +466,5 @@ veil.addEventListener('pointercancel', lbEnd);
 
 drawSky();
 layout();
-
-// ---------- photo card ----------
-$('#pc').onclick = (e) => { if (e.target.id === 'pc') closeCard(); };
-function closeCard() { $('#pc').hidden = true; document.body.style.overflow = ''; }
-
-async function openPhotoCard(code) {
-  const card = $('#pcCard');
-  const pick = '';   // 只顯示最新嗰張（Rayson 7/12：唔要「第幾次」）
-  card.innerHTML = `<div class="spinner" style="border-color:#ddd;border-top-color:var(--gold)"></div>`;
-  $('#pc').hidden = false;
-  document.body.style.overflow = 'hidden';
-  let info = null;
-  try {
-    const r = await fetch(`/api/photo/${encodeURIComponent(code)}`);
-    if (r.ok) info = await r.json();
-  } catch {}
-  if (!info) {
-    card.innerHTML = `${pick}<div class="tag">✈ Boarding pass</div><h2>你嘅相仲未準備好</h2>
-      <p style="font-size:14px;line-height:1.7;color:#555">可能仲上載緊。遲啲撳右上角「🎫 我嘅相」再睇，唔使再掃 QR。</p>
-      <button class="close" type="button">睇留言板 ↓</button>`;
-  } else {
-    const seat = info.seat ? ` · SEAT ${info.seat}` : '';
-    const flight = info.event === 'test' ? '測試' : `FLIGHT ${info.event}`;
-    const until = new Date(Date.parse(info.created) + 60 * 864e5).toLocaleDateString('zh-HK', { year: 'numeric', month: 'long', day: 'numeric' });
-    const base = `xingguang-${info.seat || code}`;
-    card.innerHTML = `${pick}<div class="tag">✈ ${flight}${seat}</div><h2>你嘅${info.event === '1213' ? '聖Joy同Join' : '尋星之旅'}相</h2>
-      ${info.pass ? `<img class="pass" src="${info.pass}" alt="4R 登機證">` : ''}
-      <div class="stack" style="margin-top:16px">
-        ${info.pass ? `<button class="btn red" type="button" data-dl="4r">⬇ 儲存 4R 登機證</button>` : ''}
-      </div>
-      <div class="small">相片保留 60 日（至 ${until}）・記得儲低！</div>
-      <button class="close" type="button">睇留言板 ↓</button>`;
-    card.querySelectorAll('[data-dl]').forEach((b) => {
-      b.onclick = () => save([[info.pass, `${base}-4r.jpg`]]);
-    });
-  }
-  card.querySelector('.close').onclick = closeCard;
-  card.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => openPhotoCard(b.dataset.c)));
-  return info;
-}
-
-async function save(list) {
-  try {
-    const files = await Promise.all(list.map(async ([url, name]) => new File([await (await fetch(url)).blob()], name, { type: 'image/jpeg' })));
-    if (navigator.canShare?.({ files }) && matchMedia('(pointer: coarse)').matches) {
-      await navigator.share({ files });
-      return;
-    }
-    for (const f of files) {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(f); a.download = f.name;
-      document.body.append(a); a.click(); a.remove();
-      await new Promise((r) => setTimeout(r, 400));
-    }
-  } catch (e) {
-    if (e?.name !== 'AbortError') toast('儲存唔到，可以長按張相儲存');
-  }
-}
 
 init();
