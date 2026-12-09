@@ -8,6 +8,7 @@
 | 攞相 | `/?p=<隨機碼>` | 4R 上面個 QR，彈出「你嘅尋星之旅相」，可以儲存張 4R |
 | 同工上載 | `/staff` | 輸入數字密碼 → 影紙 → 自動執 → 拖四角 → 遮 → 上載 |
 | 測試模式 | `/?test=1` | 同工密碼，睇同清走測試資料 |
+| 相片後台 | `/photos` | 同工密碼。睇晒 photobooth 上載嘅相，按場同「慈光」tag 篩選，可以手動加／拎走 tag，一次過下載 zip |
 | 打印隊列 | `/print` | 同工密碼。MacBook / iPad 睇住排緊邊張、印緊邊張（估計進度）、暫停／繼續、取消、重印、紙同色帶剩幾多 |
 
 ## 點分場
@@ -40,7 +41,12 @@
 ```
 POST /api/photo/<code>
 Header: X-Booth-Key: <BOOTH_KEY>
-multipart/form-data: 4r (JPEG), seat (例如 A07), name, print (1 = 加入打印隊列)
+multipart/form-data: 4r (JPEG), seat (例如 A07), name, tag (cg = 慈光家人), print (1 = 加入打印隊列)
+```
+
+客人揀「領取數碼檔（慈光家人）」→ 相會加 `cg`（慈光）tag。相已經上載咗嘅話，photobooth 只送 `tag=cg`（唔使再送相）。
+
+```
 ```
 
 `<code>` 係 4R QR 入面嗰個隨機碼（6–40 個英文字母／數字）。只可以用呢個碼攞相，座位號碼攞唔到。

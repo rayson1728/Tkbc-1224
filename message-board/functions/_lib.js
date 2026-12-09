@@ -71,3 +71,22 @@ export function invTs(ms) {
 }
 
 export const CODE_RE = /^[A-Za-z0-9_-]{6,40}$/;
+
+// Photo tags (R2 customMetadata.tag on photos/<code>/*.jpg). Keys stay ASCII.
+export const TAGS = { cg: '慈光' };
+
+// Change a photo's tag ('' clears it). R2 can't edit metadata in place, so re-put each file.
+export async function setPhotoTag(env, code, tag) {
+  const res = await env.BUCKET.list({ prefix: `photos/${code}/` });
+  let n = 0;
+  for (const o of res.objects) {
+    const obj = await env.BUCKET.get(o.key);
+    if (!obj) continue;
+    await env.BUCKET.put(o.key, obj.body, {
+      httpMetadata: obj.httpMetadata,
+      customMetadata: { ...obj.customMetadata, tag },
+    });
+    n++;
+  }
+  return n;
+}
