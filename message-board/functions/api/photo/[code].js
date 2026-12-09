@@ -1,4 +1,4 @@
-import { json, boothOk, eventFor, expired, CODE_RE } from '../../_lib.js';
+import { json, boothOk, eventFor, expired, CODE_RE, TAGS, setPhotoTag } from '../../_lib.js';
 import { enqueue, getState, listJobs, snapshot } from '../../_print.js';
 
 // form field → R2 file name. printjpg = 打印版（四邊出血位），只係 MacBook 用
@@ -24,7 +24,8 @@ export async function onRequestGet({ params, env }) {
   });
 }
 
-// POST /api/photo/:code  (header X-Booth-Key, multipart: 4r, printjpg?, seat, name?, print?, reprint?)
+// POST /api/photo/:code  (header X-Booth-Key, multipart: 4r, printjpg?, seat, name?, tag?, print?, reprint?)
+// tag=cg → 客人揀咗「領取數碼檔（慈光家人）」。只送 tag 唔送相 = 幫已上載嘅相加 tag。
 // Called by the photo booth app after saving a 4R. print=1 also puts it in the print queue
 // (once per code — a retried upload never prints twice).
 export async function onRequestPost({ params, request, env }) {
@@ -33,11 +34,24 @@ export async function onRequestPost({ params, request, env }) {
   if (!CODE_RE.test(code)) return json({ error: 'bad code' }, 400);
 
   const form = await request.formData();
+  const tag = String(form.get('tag') || '');
+  if (tag && !TAGS[tag]) return json({ error: 'bad tag' }, 400);
+  const hasFile = FILES.some(([field]) => { const f = form.get(field); return f && typeof f !== 'string'; });
+  if (!hasFile && tag) {
+    const n = await setPhotoTag(env, code, tag);
+    return n ? json({ ok: true, tagged: n }) : json({ error: 'not found' }, 404);
+  }
+
   const now = Date.now();
+  // 再上載（例如再印）冇帶 tag / 名都唔好洗走之前嗰個
+  const prev = (await env.BUCKET.head(`photos/${code}/4r.jpg`))?.customMetadata || {};
+  const name = String(form.get('name') || '').slice(0, 40);
   const customMetadata = {
     created: new Date(now).toISOString(),
     event: eventFor(now),
     seat: String(form.get('seat') || '').slice(0, 8),
+    name: name ? encodeURIComponent(name) : prev.name || '',
+    tag: tag || prev.tag || '',
   };
   let saved = 0;
   for (const [field, name] of FILES) {
