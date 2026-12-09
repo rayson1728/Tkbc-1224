@@ -1,9 +1,8 @@
 // Shared helpers for the 留言板 Pages Functions.
 //
 // Bindings (set in Cloudflare Pages → Settings):
-//   BUCKET     R2 bucket for notes + booth photos
+//   BUCKET     R2 bucket for notes (photobooth Worker shares the bucket for booth photos)
 //   STAFF_PIN  numeric staff password (secret)
-//   BOOTH_KEY  key the photo booth app sends when uploading photos (secret)
 
 export const RETAIN_DAYS = 60;
 const HOUR = 3600e3;
@@ -42,11 +41,6 @@ export function staffOk(request, env) {
   return !!env.STAFF_PIN && /^[0-9]+$/.test(pin) && safeEqual(pin, String(env.STAFF_PIN));
 }
 
-export function boothOk(request, env) {
-  const key = request.headers.get('x-booth-key') || '';
-  return !!env.BOOTH_KEY && safeEqual(key, String(env.BOOTH_KEY));
-}
-
 function safeEqual(a, b) {
   if (a.length !== b.length) return false;
   let r = 0;
@@ -70,23 +64,4 @@ export function invTs(ms) {
   return String(9999999999999 - ms).padStart(13, '0');
 }
 
-export const CODE_RE = /^[A-Za-z0-9_-]{6,40}$/;
 
-// Photo tags (R2 customMetadata.tag on photos/<code>/*.jpg). Keys stay ASCII.
-export const TAGS = { cg: '慈光' };
-
-// Change a photo's tag ('' clears it). R2 can't edit metadata in place, so re-put each file.
-export async function setPhotoTag(env, code, tag) {
-  const res = await env.BUCKET.list({ prefix: `photos/${code}/` });
-  let n = 0;
-  for (const o of res.objects) {
-    const obj = await env.BUCKET.get(o.key);
-    if (!obj) continue;
-    await env.BUCKET.put(o.key, obj.body, {
-      httpMetadata: obj.httpMetadata,
-      customMetadata: { ...obj.customMetadata, tag },
-    });
-    n++;
-  }
-  return n;
-}
