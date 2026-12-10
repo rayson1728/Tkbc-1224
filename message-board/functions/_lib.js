@@ -12,8 +12,8 @@ const HKT = 8 * HOUR;
 // so uploads just after midnight still count for that night.
 // Anything outside these windows is treated as "test" and hidden from the public.
 export const EVENTS = [
-  { id: '1213', label: '石硤尾', date: '12月13日', start: hkt(2026, 12, 13, 0), end: hkt(2026, 12, 14, 6) },
-  { id: '1224', label: '飛機庫', date: '平安夜', start: hkt(2026, 12, 24, 0), end: hkt(2026, 12, 25, 6) },
+  { id: '1213', label: '石硤尾', title: '聖Joy同Join', date: '12月13日', start: hkt(2026, 12, 13, 0), end: hkt(2026, 12, 14, 6) },
+  { id: '1224', label: '飛機庫', title: '尋星之旅', date: '平安夜', start: hkt(2026, 12, 24, 0), end: hkt(2026, 12, 25, 6) },
 ];
 
 function hkt(y, m, d, h) {
@@ -23,6 +23,14 @@ function hkt(y, m, d, h) {
 export function eventFor(ms) {
   const e = EVENTS.find((e) => ms >= e.start && ms < e.end);
   return e ? e.id : 'test';
+}
+
+// 分場用影留言紙嘅時間（相片檔案時間），唔係上載時間：隔日先補上載都入返啱嗰場。
+// 要喺過去 7 日內（最多快 5 分鐘），唔合理就用伺服器時間。
+export function eventAt(clientMs, now = Date.now()) {
+  const t = Number(clientMs);
+  const ok = Number.isFinite(t) && t > 0 && t <= now + 5 * 60e3 && t >= now - 7 * 24 * HOUR;
+  return eventFor(ok ? t : now);
 }
 
 export function isEvent(id) {

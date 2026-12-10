@@ -16,6 +16,7 @@
 
   header { position: relative; z-index: 4; text-align: center; padding: calc(18px + env(safe-area-inset-top, 0px)) 16px 0; }
   header .tag { color: var(--gold2); }
+  #evTitle, #fxTitle { text-transform: none; }
   header h1 { font-size: clamp(38px, 11vw, 52px); font-weight: 900; line-height: 1.04; letter-spacing: -.02em; margin: 6px 0 0; color: #f6efdf; }
   header h1 .l2 { display: block; }
   header h1 .star { color: var(--gold2); font-size: .62em; vertical-align: .35em; margin-left: 2px; }
@@ -70,6 +71,8 @@
     display: grid; place-items: center; opacity: 0; transition: opacity .3s; }
   .lbBtn.on { opacity: 1; }
   #lbClose { right: 16px; top: calc(16px + env(safe-area-inset-top, 0px)); }
+  #lbDel { position: fixed; z-index: 23; left: 50%; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--red); color: #fff; border-radius: 999px; padding: 11px 20px; font-size: 15px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+  .testbar.manage span { color: #f3d98a; }
   #lbPrev { left: 10px; top: 50%; margin-top: -21px; } #lbNext { right: 10px; top: 50%; margin-top: -21px; }
   #lbHint { position: fixed; z-index: 22; left: 0; right: 0; bottom: calc(22px + var(--safe-b)); text-align: center; color: #c9c6d6; font-size: 13px;
     opacity: 0; transition: opacity .3s; pointer-events: none; }
@@ -82,7 +85,7 @@
 <div id="stage" aria-label="留言轉盤，左右掃睇更多"></div>
 <div class="empty" id="empty" hidden></div>
 <header id="head">
-  <div class="tag">✦ 尋星之旅 ✦</div>
+  <div class="tag" id="evTitle">✦ 尋星之旅 ✦</div>
   <h1>星光<span class="l2">留言板<span class="star">✦</span></span></h1>
   <div class="lead">多謝每一位停低寫低祝福嘅你</div>
   <div class="tabs" id="tabs" role="tablist"></div>
@@ -98,11 +101,12 @@
 </footer>
 
 <div id="veil" hidden></div>
-<div id="fx" hidden><div class="face front"><img id="fxImg" alt="留言"></div><div class="face back"><div class="s">✦</div><div class="f" id="fxFlight">FLIGHT 1224</div><div class="n">尋星之旅</div></div></div>
+<div id="fx" hidden><div class="face front"><img id="fxImg" alt="留言"></div><div class="face back"><div class="s">✦</div><div class="f" id="fxFlight">FLIGHT 1224</div><div class="n" id="fxTitle">尋星之旅</div></div></div>
 <button class="lbBtn" id="lbClose" type="button" aria-label="關閉" hidden>✕</button>
 <button class="lbBtn" id="lbPrev" type="button" aria-label="上一張" hidden>‹</button>
 <button class="lbBtn" id="lbNext" type="button" aria-label="下一張" hidden>›</button>
 <div id="lbHint" hidden>兩指放大・撳背景收返</div>
+<button id="lbDel" type="button" hidden>🗑 刪除呢張留言</button>
 
 
 <script type="module" src="board.js"></script>

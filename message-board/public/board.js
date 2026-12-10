@@ -2,7 +2,7 @@ import { toast, pinStore, checkPin } from './common.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
-const state = { events: [], now: Date.now(), tab: null, notes: [], done: false, testPin: '' };
+const state = { events: [], now: Date.now(), tab: null, notes: [], done: false, testPin: '', manage: false };
 
 // ---------- 舊相片 QR (?p=code) ----------
 // 攞相頁已經搬咗去 photobooth 網站，舊連結自動轉過去
@@ -15,12 +15,14 @@ async function init() {
   try {
     const r = await (await fetch('/api/auth')).json();
     state.events = r.events; state.now = r.now;
-  } catch { state.events = [{ id: '1213', label: '石硤尾', date: '12月13日', start: 0 }, { id: '1224', label: '飛機庫', date: '平安夜', start: 0 }]; }
+  } catch { state.events = [{ id: '1213', label: '石硤尾', title: '聖Joy同Join', date: '12月13日', start: 0 }, { id: '1224', label: '飛機庫', title: '尋星之旅', date: '平安夜', start: 0 }]; }
 
-  if (params.get('test') === '1') {
+  // ?test=1 = 睇測試資料；?manage=1 = 同工模式（打開留言可以刪除）。兩樣都要同工密碼
+  const wantManage = params.get('manage') === '1';
+  if (params.get('test') === '1' || wantManage) {
     let pin = pinStore.get();
     if (!pin || !(await checkPin(pin).catch(() => false))) pin = (prompt('同工密碼') || '').replace(/\D/g, '');
-    if (pin && (await checkPin(pin).catch(() => false))) { pinStore.set(pin); state.testPin = pin; }
+    if (pin && (await checkPin(pin).catch(() => false))) { pinStore.set(pin); state.testPin = pin; state.manage = wantManage; }
     else toast('密碼唔啱，睇唔到測試資料');
   }
 
@@ -29,7 +31,7 @@ async function init() {
   // ?f=1213 / ?f=1224：相機 QR 直接開嗰場
   const f = params.get('f');
   if (f && state.events.some((e) => e.id === f)) tab = f;
-  if (state.testPin) tab = 'test';
+  if (state.testPin && !state.manage) tab = 'test';
   renderTabs();
 
   selectTab(tab);
@@ -46,7 +48,15 @@ function selectTab(id) {
   if (open) closeOpen(true);
   state.tab = id;
   for (const b of $('#tabs').children) b.setAttribute('aria-selected', String(b.dataset.id === id));
-  $('#testbar').hidden = id !== 'test';
+  $('#testbar').hidden = id !== 'test' && !state.manage;
+  $('#testbar').classList.toggle('manage', state.manage);
+  $('#testbar span').textContent = state.manage ? '同工模式：撳開留言就可以刪除' : '測試資料只有同工睇到';
+  $('#clearTest').hidden = id !== 'test';
+  // 標題跟分頁：1213 = 聖Joy同Join，1224 = 尋星之旅
+  const ev = state.events.find((e) => e.id === id);
+  const title = ev?.title || (id === '1213' ? '聖Joy同Join' : '尋星之旅');
+  $('#evTitle').textContent = `✦ ${title} ✦`;
+  $('#fxTitle').textContent = title;
   state.notes = []; state.done = false;
   w.pos = 0; w.vel = 0; w.target = null; stopAnim();
   for (const el of slots.values()) el.remove();
@@ -323,6 +333,7 @@ function fitOpen() {
 }
 function showChrome(on) {
   for (const el of lbEls) { el.hidden = false; el.classList.toggle('on', on); }
+  $('#lbDel').hidden = !(on && state.manage);
   if (!on) setTimeout(() => { if (!open) for (const el of lbEls) el.hidden = true; }, 300);
   if (on) {
     $('#lbPrev').hidden = !looping() && open.slot <= 0;
@@ -398,6 +409,17 @@ function go(d) {
   };
 }
 $('#lbClose').onclick = () => closeOpen();
+// 同工模式：刪除打開緊嗰張留言（冇得返轉頭）
+$('#lbDel').onclick = async () => {
+  if (!open || open.anim || !state.manage) return;
+  const note = state.notes[open.idx];
+  if (!note || !confirm('刪除呢張留言？公眾會即刻睇唔到，冇得返轉頭。')) return;
+  const r = await fetch(`/api/notes?id=${encodeURIComponent(note.id)}`, { method: 'DELETE', headers: { 'x-staff-pin': state.testPin } }).catch(() => null);
+  if (!r?.ok) return toast(r?.status === 401 ? '密碼已更改，請重新開' : '刪唔到，再試一次');
+  toast('已刪除');
+  closeOpen(true);
+  selectTab(state.tab);
+};
 $('#lbPrev').onclick = () => go(-1);
 $('#lbNext').onclick = () => go(1);
 
