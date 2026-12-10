@@ -50,6 +50,8 @@ for (const id of ['#camIn', '#albumIn']) {
     busy('自動執緊張紙…');
     try {
       await new Promise((r) => setTimeout(r, 30));
+      // 相片時間：相機即影 = 而家；相簿揀 = 影嗰陣。伺服器用嚟分場（隔日先上載都入返啱嗰場）
+      state.takenAt = file.lastModified || Date.now();
       state.src = await loadImage(file);
       const det = detectCorners(state.src);
       state.auto = det.corners;
@@ -237,6 +239,7 @@ $('#upload').addEventListener('click', async () => {
     fd.append('thumb', thumb, 'thumb.jpg');
     fd.append('w', out.width);
     fd.append('h', out.height);
+    if (state.takenAt) fd.append('takenAt', String(state.takenAt));
     const res = await fetch('/api/notes', { method: 'POST', headers: { 'x-staff-pin': pinStore.get() }, body: fd });
     if (res.status === 401) { pinStore.clear(); busy(); toast('密碼已更改，請重新登入'); show('login'); return; }
     if (!res.ok) throw new Error(res.status);

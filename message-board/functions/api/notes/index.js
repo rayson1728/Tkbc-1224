@@ -1,4 +1,4 @@
-import { json, staffOk, eventFor, isEvent, expired, randomId, invTs } from '../../_lib.js';
+import { json, staffOk, eventAt, isEvent, expired, randomId, invTs } from '../../_lib.js';
 
 const UNDO_MS = 10 * 60e3;
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -30,7 +30,7 @@ export async function onRequestGet({ request, env }) {
 }
 
 // POST /api/notes  staff only
-// multipart: full (JPEG), thumb (small JPEG for the corkboard), w, h
+// multipart: full (JPEG), thumb (small JPEG for the corkboard), w, h, takenAt? (ms, 影相時間 → 分場)
 export async function onRequestPost({ request, env }) {
   if (!staffOk(request, env)) return json({ error: 'pin' }, 401);
   let form;
@@ -41,7 +41,7 @@ export async function onRequestPost({ request, env }) {
   if (full.type !== 'image/jpeg') return json({ error: 'jpeg only' }, 415);
 
   const now = Date.now();
-  const event = eventFor(now);
+  const event = eventAt(form.get('takenAt'), now);
   const id = `${event}/${invTs(now)}-${randomId()}`;
   const created = new Date(now).toISOString();
   const hasThumb = thumb && typeof thumb !== 'string' && thumb.size > 0 && thumb.size < MAX_BYTES;
@@ -65,7 +65,8 @@ export async function onRequestPost({ request, env }) {
   return json({ id, event, created, count, undoUntil: new Date(now + UNDO_MS).toISOString() });
 }
 
-// DELETE /api/notes?id=...  staff only; within 10 minutes (test notes any time)
+// DELETE /api/notes?id=...  staff only, any time
+// （影完 10 分鐘內喺同工頁「收返」，或者之後喺留言板同工模式 /?manage=1 刪除）
 export async function onRequestDelete({ request, env }) {
   if (!staffOk(request, env)) return json({ error: 'pin' }, 401);
   const id = new URL(request.url).searchParams.get('id') || '';
@@ -73,8 +74,6 @@ export async function onRequestDelete({ request, env }) {
   const key = `notes/${id}.jpg`;
   const head = await env.BUCKET.head(key);
   if (!head) return json({ error: 'not found' }, 404);
-  const age = Date.now() - Date.parse(head.customMetadata?.created || 0);
-  if (head.customMetadata?.event !== 'test' && age > UNDO_MS) return json({ error: 'too late' }, 403);
   await env.BUCKET.delete([key, `thumbs/${id}.jpg`]);
   return json({ ok: true });
 }
