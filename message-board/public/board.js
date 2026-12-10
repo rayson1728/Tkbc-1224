@@ -38,7 +38,7 @@ async function init() {
 }
 
 function renderTabs() {
-  const tabs = state.events.map((e) => ({ id: e.id, text: `✈ ${e.id} · ${e.label}` }));
+  const tabs = state.events.map((e) => ({ id: e.id, text: `✈ ${e.id} · ${e.title || e.label}` }));
   if (state.testPin) tabs.push({ id: 'test', text: '測試' });
   $('#tabs').innerHTML = tabs.map((t) => `<button role="tab" data-id="${t.id}" class="${t.id === 'test' ? 'test' : ''}" type="button">${t.text}</button>`).join('');
   $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) selectTab(b.dataset.id); };
