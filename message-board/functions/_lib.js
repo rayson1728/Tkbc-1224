@@ -10,9 +10,10 @@ const HKT = 8 * HOUR;
 
 // Each event runs from 00:00 HKT on its day until 06:00 HKT the next morning,
 // so uploads just after midnight still count for that night.
+// 1213 提早由 12/12 00:00 HKT 開放（Rayson 12/12 要求，可以提前上載）。
 // Anything outside these windows is treated as "test" and hidden from the public.
 export const EVENTS = [
-  { id: '1213', label: '石硤尾', title: '聖Joy同Join', date: '12月13日', start: hkt(2026, 12, 13, 0), end: hkt(2026, 12, 14, 6) },
+  { id: '1213', label: '石硤尾', title: '聖Joy同Join', date: '12月13日', start: hkt(2026, 12, 12, 0), end: hkt(2026, 12, 14, 6) },
   { id: '1224', label: '飛機庫', title: '尋星之旅', date: '平安夜', start: hkt(2026, 12, 24, 0), end: hkt(2026, 12, 25, 6) },
 ];
 
