@@ -78,6 +78,7 @@ async function loadAll(tab) {
       const data = await res.json();
       if (tab !== state.tab) return;
       state.notes.push(...data.notes);
+      layout();
       cursor = data.cursor;
       state.done = !cursor;
       render();
@@ -136,11 +137,22 @@ function layout() {
   const headB = $('#head').getBoundingClientRect().bottom;
   const footH = H - $('#foot').getBoundingClientRect().top + 8;
   const avail = H - headB - footH;
-  // tallest card is ch * 1.25; keep it inside the space between header and footer
-  const cw = clamp(Math.min(W * 0.46, H * 0.3, (avail * 0.9) / (1.35 * 1.25)), 120, 290);
-  const ch = cw * 1.35;
+  // 留言紙而家係 A5 打橫：大部分係橫紙就用闊啲嘅卡，鄰卡重疊多啲
+  const notes = state.notes;
+  const land = notes.length ? notes.filter((n) => n.w && n.h && n.w > n.h).length >= notes.length / 2 : true;
+  let cw, ch, unit;
+  if (land) {
+    // 橫紙：高 ≈ 0.71 闊；側邊卡會跌低啲，所以留少少位
+    cw = clamp(Math.min(W * 0.86, (avail * 0.86) / 0.78, 640), 160, 640);
+    ch = cw * 0.72;
+    unit = cw * 0.74; // 每張卡之間嘅距離 < 卡闊 → 鄰卡疊埋約 1/4
+  } else {
+    // tallest card is ch * 1.25; keep it inside the space between header and footer
+    cw = clamp(Math.min(W * 0.46, H * 0.3, (avail * 0.9) / (1.35 * 1.25)), 120, 290);
+    ch = cw * 1.35;
+    unit = cw * 1.08; // px of travel per card
+  }
   const R = Math.max(cw * 3.4, W * 1.05);
-  const unit = cw * 1.08; // px of travel per card
   const step = unit / R; // radians per card
   // centre the wheel band (tallest card plus the side cards' drop) between header and footer
   // every card's vertical middle sits on one circle (radius R); centre that line in the free space
@@ -148,7 +160,7 @@ function layout() {
   const top = mid - ch / 2;
   const cy = mid + R;
   const amax = Math.asin(Math.min(1, (W / 2 + cw) / R));
-  g = { W, H, cw, ch, R, unit, step, top, cy, K: Math.ceil(amax / step) + 1 };
+  g = { W, H, cw, ch, R, unit, step, top, cy, land, K: Math.ceil(amax / step) + 1 };
   for (const el of slots.values()) sizeCard(el);
 }
 
@@ -183,6 +195,7 @@ function render() {
       }
       el.classList.toggle('gone', !!open && mod(i, n) === open.idx);
       el.style.transform = `translateY(${g.cy - g.R - el.dataset.h / 2}px) rotate(${(i - w.pos) * g.step}rad)`;
+      el.style.zIndex = String(100 - Math.round(Math.abs(i - w.pos) * 10)); // 中間嗰張喺最面
     }
   }
   for (const [i, el] of slots) if (!seen.has(i)) { el.remove(); slots.delete(i); }
