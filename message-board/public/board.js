@@ -26,11 +26,8 @@ async function init() {
     else toast('密碼唔啱，睇唔到測試資料');
   }
 
-  const started = state.events.filter((e) => state.now >= e.start);
-  let tab = (started.at(-1) || state.events[0]).id;
-  // ?f=1213 / ?f=1224：相機 QR 直接開嗰場
-  const f = params.get('f');
-  if (f && state.events.some((e) => e.id === f)) tab = f;
+  // 18/12 Rayson：13/12 同 24/12 合併做一個板，唔再分分頁（舊 ?f=1213 / ?f=1224 QR 都開全部）
+  let tab = 'all';
   if (state.testPin && !state.manage) tab = 'test';
   renderTabs();
 
@@ -38,8 +35,9 @@ async function init() {
 }
 
 function renderTabs() {
-  const tabs = state.events.map((e) => ({ id: e.id, text: `✈ ${e.id} · ${e.title || e.label}` }));
-  if (state.testPin) tabs.push({ id: 'test', text: '測試' });
+  // 公眾只有一個板，唔顯示分頁；同工測試模式先有「全部 / 測試」
+  if (!state.testPin) { $('#tabs').hidden = true; return; }
+  const tabs = [{ id: 'all', text: '全部留言' }, { id: 'test', text: '測試' }];
   $('#tabs').innerHTML = tabs.map((t) => `<button role="tab" data-id="${t.id}" class="${t.id === 'test' ? 'test' : ''}" type="button">${t.text}</button>`).join('');
   $('#tabs').onclick = (e) => { const b = e.target.closest('button'); if (b) selectTab(b.dataset.id); };
 }
@@ -52,11 +50,6 @@ function selectTab(id) {
   $('#testbar').classList.toggle('manage', state.manage);
   $('#testbar span').textContent = state.manage ? '同工模式：撳開留言就可以刪除' : '測試資料只有同工睇到';
   $('#clearTest').hidden = id !== 'test';
-  // 標題跟分頁：1213 = 聖Joy同Join，1224 = 尋星之旅
-  const ev = state.events.find((e) => e.id === id);
-  const title = ev?.title || (id === '1213' ? '聖Joy同Join' : '尋星之旅');
-  $('#evTitle').textContent = `✦ ${title} ✦`;
-  $('#fxTitle').textContent = title;
   state.notes = []; state.done = false;
   w.pos = 0; w.vel = 0; w.target = null; stopAnim();
   for (const el of slots.values()) el.remove();
@@ -67,22 +60,27 @@ function selectTab(id) {
 }
 
 // ---------- data: load every page so the wheel can loop ----------
+// 'all' = 兩場（1213 + 1224）一齊載入，按上載時間由新到舊排
+const noteTs = (n) => n.id.slice(n.id.indexOf('/') + 1); // inverted timestamp，細 = 新
 async function loadAll(tab) {
-  let cursor = null;
+  const events = tab === 'all' ? state.events.map((e) => e.id) : [tab];
   try {
-    do {
-      const q = new URLSearchParams({ event: tab });
-      if (cursor) q.set('cursor', cursor);
-      const res = await fetch('/api/notes?' + q, { headers: state.testPin ? { 'x-staff-pin': state.testPin } : {} });
-      if (!res.ok) throw new Error(res.status);
-      const data = await res.json();
-      if (tab !== state.tab) return;
-      state.notes.push(...data.notes);
-      layout();
-      cursor = data.cursor;
-      state.done = !cursor;
-      render();
-    } while (cursor);
+    for (const event of events) {
+      let cursor = null;
+      do {
+        const q = new URLSearchParams({ event });
+        if (cursor) q.set('cursor', cursor);
+        const res = await fetch('/api/notes?' + q, { headers: state.testPin ? { 'x-staff-pin': state.testPin } : {} });
+        if (!res.ok) throw new Error(res.status);
+        const data = await res.json();
+        if (tab !== state.tab) return;
+        state.notes.push(...data.notes);
+        if (events.length > 1) state.notes.sort((a, b) => (noteTs(a) < noteTs(b) ? -1 : noteTs(a) > noteTs(b) ? 1 : 0));
+        layout();
+        cursor = data.cursor;
+        render();
+      } while (cursor);
+    }
   } catch {
     if (tab === state.tab) toast('載入唔到，請檢查網絡');
   }
@@ -90,13 +88,13 @@ async function loadAll(tab) {
 }
 
 function showEmpty() {
-  const ev = state.events.find((e) => e.id === state.tab);
-  const future = ev && state.now < ev.start;
   const el = $('#empty');
-  el.innerHTML = future ? `<b>${ev.date || ev.label}見！ ✦</b>到時呢度會貼滿大家嘅留言` : state.tab === 'test' ? '冇測試資料' : '<b>仲未有留言</b>第一張就快貼上嚟';
+  el.innerHTML = state.tab === 'test' ? '冇測試資料' : '<b>仲未有留言</b>第一張就快貼上嚟';
   el.style.top = `${g.top + 30}px`;
   el.hidden = false;
 }
+
+const noteEvent = (n) => (n?.id || '').split('/')[0];
 
 // ---------- test tools ----------
 $('#clearTest').onclick = async () => {
@@ -336,6 +334,10 @@ function applyZ(anim) {
 }
 function setNote(idx) {
   const note = state.notes[idx];
+  // 背面跟返張留言屬於邊場
+  const ev = noteEvent(note);
+  $('#fxFlight').textContent = ev === 'test' ? 'TEST FLIGHT' : `FLIGHT ${ev}`;
+  $('#fxTitle').textContent = ev === '1213' ? '聖Joy同Join' : '尋星之旅';
   fx.querySelector('.front').style.backgroundImage = `url("${note.thumb || note.url}")`;
   fxImg.src = note.url;
   [open.FW, open.FH] = fitSize(note);
@@ -359,7 +361,6 @@ function openCard(slot) {
   const idx = mod(slot, state.notes.length);
   open = { slot, idx, FW: 0, FH: 0 };
   z = { s: 1, x: 0, y: 0 };
-  $('#fxFlight').textContent = state.tab === 'test' ? 'TEST FLIGHT' : `FLIGHT ${state.tab}`;
   fxImg.removeAttribute('src');
   setNote(idx);
   const p = cardPose(slot);
