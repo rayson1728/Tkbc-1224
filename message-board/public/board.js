@@ -74,8 +74,15 @@ async function loadAll(tab) {
         if (!res.ok) throw new Error(res.status);
         const data = await res.json();
         if (tab !== state.tab) return;
+        const openId = open && state.notes[open.idx]?.id;
         state.notes.push(...data.notes);
         if (events.length > 1) state.notes.sort((a, b) => (noteTs(a) < noteTs(b) ? -1 : noteTs(a) > noteTs(b) ? 1 : 0));
+        if (openId) {
+          // 載入途中已經打開咗一張：排序後位置會變，跟返同一張
+          const d = state.notes.findIndex((n) => n.id === openId) - open.idx;
+          open.idx += d; open.slot += d; w.pos += d;
+          showChrome(true); // 前面可能多咗留言，上一張／下一張要重新計
+        }
         layout();
         cursor = data.cursor;
         render();
@@ -180,12 +187,15 @@ function render() {
     for (let i = Math.ceil(w.pos - g.K); i <= Math.floor(w.pos + g.K); i++) {
       if (!loop && (i < 0 || i >= n)) continue;
       seen.add(i);
+      const note = state.notes[mod(i, n)];
       let el = slots.get(i);
+      // 後載入嘅留言會重新排序，同一格可能換咗另一張，張卡要重新整
+      if (el && el.dataset.id !== note.id) { el.remove(); slots.delete(i); el = null; }
       if (!el) {
-        const note = state.notes[mod(i, n)];
         el = document.createElement('div');
         el.className = 'wc';
         el.dataset.i = i;
+        el.dataset.id = note.id;
         el.innerHTML = `<img src="${note.thumb || note.url}" alt="留言紙" draggable="false">`;
         sizeCard(el);
         stage.append(el);
